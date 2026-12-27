@@ -11,6 +11,14 @@ b = json.load(open(daily_agent.BATCH_FILE, encoding="utf-8")) if os.path.exists(
 for x in b:
     x["filename"] = os.path.basename(x["file_path"])
 
+valid_files = {x["filename"] for x in b}
+for fname in os.listdir("docs/videos"):
+    if fname not in valid_files:
+        try:
+            os.remove(os.path.join("docs/videos", fname))
+        except OSError:
+            pass
+
 dj = json.dumps(b, ensure_ascii=False).replace("</", "<\\/")
 
 html = """<!DOCTYPE html>
@@ -22,36 +30,63 @@ html = """<!DOCTYPE html>
 <style>
 body{font-family:system-ui;background:#0f172a;color:#f8fafc;margin:0;padding:16px}
 h1{text-align:center;font-size:1.3rem}
-.tip{text-align:center;font-size:0.82rem;color:#94a3b8;margin-bottom:14px}
+.tip{text-align:center;font-size:0.85rem;color:#94a3b8;margin-bottom:14px}
 .card{background:#1e293b;border-radius:14px;padding:14px;margin:0 auto 18px;max-width:480px;border:1px solid #334155}
 video{width:100%;max-height:420px;border-radius:10px;background:#000}
 textarea{width:100%;box-sizing:border-box;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;margin:8px 0;font-family:inherit}
 .row{display:flex;gap:8px}
 button,a.dl{flex:1;padding:12px;border:none;border-radius:10px;font-weight:bold;font-size:0.9rem;cursor:pointer;text-align:center;text-decoration:none}
 .sh{background:#fe2c55;color:#fff;flex:2}
+.sh.wait{background:#9f1239;opacity:0.85}
 .cp{background:#334155;color:#fff}
 .dl{background:#0284c7;color:#fff}
 </style>
 </head>
 <body>
 <h1>🕌 تلاوات المنشاوي اليومية</h1>
-<div class="tip">اضغط «نشر على تيك توك» لنسخ الوصف وتجهيز الفيديو، ثم اختر TikTok والصق الوصف</div>
+<div class="tip">تُجهَّز الفيديوهات تلقائياً فور فتح الصفحة؛ اضغط الزر الجاهز (⚡) ثم الصق الوصف في تيك توك</div>
 <div id="list"></div>
 <script id="bdata" type="application/json">__DATA__</script>
 <script>
 const B = JSON.parse(document.getElementById("bdata").textContent);
 const C = {};
+
 document.getElementById("list").innerHTML = B.map((v, i) => `
 <div class="card">
   <video controls playsinline preload="metadata" src="videos/${v.filename}#t=0.5"></video>
   <h3>📖 ${v.surah_name} (${v.ayah_range})</h3>
   <textarea rows="4" readonly>${v.caption}</textarea>
   <div class="row">
-    <button class="sh" onclick="sh(${i},this)">📲 نشر على تيك توك</button>
+    <button id="btn-${i}" class="sh wait" onclick="sh(${i},this)">⏳ جاري التجهيز...</button>
     <button class="cp" onclick="cp(${i},this)">📋 نسخ</button>
     <a class="dl" href="videos/${v.filename}" download="${v.filename}">⬇️ حفظ</a>
   </div>
 </div>`).join("");
+
+async function preloadOne(i) {
+  const btn = document.getElementById("btn-" + i);
+  try {
+    const r = await fetch("videos/" + B[i].filename);
+    if (!r.ok) {
+      if (btn) btn.textContent = "❌ الفيديو غير متوفر";
+      return;
+    }
+    const bl = await r.blob();
+    C[i] = new File([bl], B[i].filename, { type: "video/mp4" });
+    if (btn) {
+      btn.classList.remove("wait");
+      btn.textContent = "📲 نشر على تيك توك ⚡";
+    }
+  } catch (e) {
+    if (btn) btn.textContent = "📲 نشر على تيك توك";
+  }
+}
+
+(async () => {
+  for (let i = 0; i < B.length; i++) {
+    await preloadOne(i);
+  }
+})();
 
 async function cp(i, b) {
   await navigator.clipboard.writeText(B[i].caption);
@@ -59,19 +94,15 @@ async function cp(i, b) {
 }
 
 async function sh(i, b) {
-  try { await navigator.clipboard.writeText(B[i].caption); } catch (e) {}
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(B[i].caption).catch(() => {});
+  }
   if (!C[i]) {
-    b.disabled = true;
-    b.textContent = "⏳ جاري تجهيز الفيديو...";
-    const r = await fetch("videos/" + B[i].filename);
-    if (!r.ok) {
-      b.disabled = false;
-      b.textContent = "❌ الفيديو غير متوفر";
-      return;
-    }
-    const bl = await r.blob();
-    C[i] = new File([bl], B[i].filename, { type: "video/mp4" });
-    b.disabled = false;
+    b.textContent = "⏳ لحظة، يجهز...";
+    await preloadOne(i);
+    if (!C[i]) return;
+    b.textContent = "🚀 اضغط الآن لفتح TikTok";
+    return;
   }
   if (navigator.canShare && navigator.canShare({ files: [C[i]] })) {
     try {
@@ -79,10 +110,7 @@ async function sh(i, b) {
       b.textContent = "✅ نُسخ الوصف وفُتح TikTok";
       return;
     } catch (e) {
-      if (e.name === "NotAllowedError") {
-        b.textContent = "🚀 اضغط الآن لاختيار TikTok";
-        return;
-      }
+      if (e.name === "AbortError") return;
     }
   }
   const a = document.createElement("a");
