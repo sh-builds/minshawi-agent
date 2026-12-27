@@ -1,0 +1,12 @@
+tiktok_profile/
+daily_videos/
+approved_videos/
+temp_build/
+__pycache__/
+*.mp4
+*.png
+*.mp3
+pending_batch.json
+tiktok_uploader.py
+web_dashboard.py
+telegram_bot.py
