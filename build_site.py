@@ -44,7 +44,7 @@ button,a.dl{flex:1;padding:12px;border:none;border-radius:10px;font-weight:bold;
 </head>
 <body>
 <h1>🕌 تلاوات المنشاوي اليومية</h1>
-<div class="tip">تُجهَّز الفيديوهات تلقائياً فور فتح الصفحة؛ اضغط الزر الجاهز (⚡) ثم الصق الوصف في تيك توك</div>
+<div class="tip">تُجهَّز الفيديوهات تلقائياً؛ اضغط الزر الجاهز (⚡) فينتسخ الوصف ويفتح TikTok</div>
 <div id="list"></div>
 <script id="bdata" type="application/json">__DATA__</script>
 <script>
@@ -55,13 +55,31 @@ document.getElementById("list").innerHTML = B.map((v, i) => `
 <div class="card">
   <video controls playsinline preload="metadata" src="videos/${v.filename}#t=0.5"></video>
   <h3>📖 ${v.surah_name} (${v.ayah_range})</h3>
-  <textarea rows="4" readonly>${v.caption}</textarea>
+  <textarea id="txt-${i}" rows="4" readonly>${v.caption}</textarea>
   <div class="row">
     <button id="btn-${i}" class="sh wait" onclick="sh(${i},this)">⏳ جاري التجهيز...</button>
     <button class="cp" onclick="cp(${i},this)">📋 نسخ</button>
     <a class="dl" href="videos/${v.filename}" download="${v.filename}">⬇️ حفظ</a>
   </div>
 </div>`).join("");
+
+function copyGuaranteed(i) {
+  const ta = document.getElementById("txt-" + i);
+  const text = B[i].caption;
+  let ok = false;
+  if (ta) {
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, 99999);
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    window.getSelection()?.removeAllRanges();
+  }
+  if (!ok && navigator.clipboard) {
+    navigator.clipboard.writeText(text).catch(() => {});
+    ok = true;
+  }
+  return ok;
+}
 
 async function preloadOne(i) {
   const btn = document.getElementById("btn-" + i);
@@ -88,26 +106,24 @@ async function preloadOne(i) {
   }
 })();
 
-async function cp(i, b) {
-  await navigator.clipboard.writeText(B[i].caption);
-  b.textContent = "✅ نُسخ";
+function cp(i, b) {
+  copyGuaranteed(i);
+  b.textContent = "✅ نُسخ الوصف";
 }
 
 async function sh(i, b) {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(B[i].caption).catch(() => {});
-  }
+  copyGuaranteed(i);
   if (!C[i]) {
     b.textContent = "⏳ لحظة، يجهز...";
     await preloadOne(i);
     if (!C[i]) return;
-    b.textContent = "🚀 اضغط الآن لفتح TikTok";
+    b.textContent = "✅ نُسخ الوصف — اضغط لفتح TikTok";
     return;
   }
+  b.textContent = "✅ نُسخ الوصف — جاري المشاركة";
   if (navigator.canShare && navigator.canShare({ files: [C[i]] })) {
     try {
       await navigator.share({ files: [C[i]] });
-      b.textContent = "✅ نُسخ الوصف وفُتح TikTok";
       return;
     } catch (e) {
       if (e.name === "AbortError") return;
