@@ -14,7 +14,7 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 
 DAILY_LIMIT = 5
-WATERMARK_TEXT = "@MMINSHAWII"  # غيّر اسم حسابك على تيك توك هنا
+WATERMARK_TEXT = "@MMINSHAWII"
 WORK_DIR = "temp_build"
 OUTPUT_DIR = "daily_videos"
 HISTORY_FILE = "history.json"
@@ -310,7 +310,6 @@ def fetch_ayah_data(surah, ayah, index, style="murattal"):
 
 
 def get_valid_video_url(videos_dict):
-    # تفضيل الدقة العالية large أولاً لصفاء الخلفية
     for quality in ("large", "medium", "small"):
         vid = videos_dict.get(quality)
         if vid and vid.get("url"):
@@ -438,7 +437,7 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
         "-map", "[aout]",
         "-t", f"{total_video_dur:.2f}",
         "-r", "30",
-        "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-crf", "23", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
         "-c:a", "aac", "-ar", "44100", "-b:a", "192k",
         output_path
@@ -501,7 +500,6 @@ def select_and_build_clip(surahs_map, surahs_list, history, clip_number):
             shutil.rmtree(WORK_DIR)
         os.makedirs(WORK_DIR, exist_ok=True)
 
-        # جلب المقطع كاملاً من البداية للنهاية دون بتر المعنى
         ayahs_data = [
             fetch_ayah_data(surah_num, a, idx, style=style)
             for idx, a in enumerate(range(start_ayah, end_ayah + 1))
@@ -512,7 +510,6 @@ def select_and_build_clip(surahs_map, surahs_list, history, clip_number):
             ayahs_data, style, history, clip_number, category=cat, label=label
         )
 
-    # احتياطي عند نفاد القائمة: اختيار سورة قصيرة كاملة من جزء عمّ (من الآية 1 لآخر السورة)
     short_surahs = [s for s in surahs_list if 78 <= s["number"] <= 114 and s["numberOfAyahs"] <= 19]
     random.shuffle(short_surahs)
     style = "mujawwad" if clip_number <= 4 else "murattal"
@@ -548,7 +545,6 @@ def run_daily_batch():
     history = load_history()
     batch = []
 
-    # توليد وحفظ تدريجي بعد كل مقطع حتى لا تضيع الدفعة إذا تعطل أحد المقاطع
     for i in range(1, DAILY_LIMIT + 1):
         try:
             clip_info = select_and_build_clip(surahs_map, surahs_list, history, i)
@@ -560,7 +556,6 @@ def run_daily_batch():
             print(f"❌ فشل المقطع {i}: {e}")
             continue
 
-    # تنظيف الفيديوهات القديمة فقط بعد نجاح توليد مقاطع جديدة
     if batch:
         active_files = {os.path.basename(x["file_path"]) for x in batch}
         for fname in os.listdir(OUTPUT_DIR):
