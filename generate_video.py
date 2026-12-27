@@ -4,7 +4,7 @@ import requests
 from PIL import Image, ImageFilter
 
 # --- الإعدادات الأساسية ---
-PIXABAY_API_KEY = "59413167-29533d03d0c4085b43c69d871"
+PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "")
 WORK_DIR = "temp_build"
 OUTPUT_VIDEO = "minshawi_sample.mp4"
 
