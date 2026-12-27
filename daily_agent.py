@@ -269,6 +269,12 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
         timings.append((t_cursor, t_cursor + item["duration"]))
         t_cursor += item["duration"]
 
+    actual_audio_dur = get_audio_duration(merged_audio)
+    pad_sec = 1.5
+    total_video_dur = max(t_cursor, actual_audio_dur) + pad_sec
+    fade_start = max(0.0, total_video_dur - 1.0)
+    afade_start = max(0.0, total_video_dur - 0.8)
+
     output_filename = f"minshawi_{style}_s{surah_num}_a{start_ayah}_{end_ayah}.mp4"
     output_path = os.path.join(OUTPUT_DIR, output_filename)
 
@@ -285,17 +291,24 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
     for idx, (start_t, end_t) in enumerate(timings):
         next_v = f"v{idx}"
         img_input = idx + 1
+        effective_end = total_video_dur if idx == len(timings) - 1 else end_t
         filter_parts.append(
-            f"[{last_v}][{img_input}:v]overlay=0:0:enable='between(t,{start_t:.2f},{end_t:.2f})'[{next_v}]"
+            f"[{last_v}][{img_input}:v]overlay=0:0:enable='between(t,{start_t:.2f},{effective_end:.2f})'[{next_v}]"
         )
         last_v = next_v
 
+    filter_parts.append(f"[{last_v}]fade=t=out:st={fade_start:.2f}:d=1.0[vout]")
+
     audio_input_idx = len(ayahs_data) + 1
+    filter_parts.append(
+        f"[{audio_input_idx}:a]apad=pad_dur={pad_sec:.2f},afade=t=out:st={afade_start:.2f}:d=0.8[aout]"
+    )
+
     cmd.extend([
         "-filter_complex", ";".join(filter_parts),
-        "-map", f"[{last_v}]",
-        "-map", f"{audio_input_idx}:a",
-        "-t", f"{t_cursor:.2f}",
+        "-map", "[vout]",
+        "-map", "[aout]",
+        "-t", f"{total_video_dur:.2f}",
         "-r", "30",
         "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
@@ -332,7 +345,7 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
         "surah_name": surah_name,
         "ayah_range": f"{start_ayah}-{end_ayah}",
         "style": display_label,
-        "duration": round(t_cursor, 1),
+        "duration": round(total_video_dur, 1),
         "caption": caption,
         "status": "pending"
     }
