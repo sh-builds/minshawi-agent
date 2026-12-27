@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import daily_agent
 
 os.makedirs("docs/videos", exist_ok=True)
@@ -7,17 +8,21 @@ daily_agent.OUTPUT_DIR = os.path.abspath("docs/videos")
 daily_agent.BATCH_FILE = os.path.abspath("docs/batch.json")
 daily_agent.run_daily_batch()
 
-b = json.load(open(daily_agent.BATCH_FILE, encoding="utf-8")) if os.path.exists(daily_agent.BATCH_FILE) else []
+b = []
+if os.path.exists(daily_agent.BATCH_FILE):
+    with open(daily_agent.BATCH_FILE, encoding="utf-8") as f:
+        b = json.load(f)
 for x in b:
     x["filename"] = os.path.basename(x["file_path"])
 
-valid_files = {x["filename"] for x in b}
-for fname in os.listdir("docs/videos"):
-    if fname not in valid_files:
-        try:
-            os.remove(os.path.join("docs/videos", fname))
-        except OSError:
-            pass
+if b:
+    valid_files = {x["filename"] for x in b}
+    for fname in os.listdir("docs/videos"):
+        if fname not in valid_files:
+            try:
+                os.remove(os.path.join("docs/videos", fname))
+            except OSError:
+                pass
 
 dj = json.dumps(b, ensure_ascii=False).replace("</", "<\\/")
 
@@ -25,50 +30,130 @@ html = """<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>تلاوات المنشاوي</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-body{font-family:system-ui;background:#0f172a;color:#f8fafc;margin:0;padding:16px}
-h1{text-align:center;font-size:1.3rem}
-.tip{text-align:center;font-size:0.85rem;color:#94a3b8;margin-bottom:14px}
-.card{background:#1e293b;border-radius:14px;padding:14px;margin:0 auto 18px;max-width:480px;border:1px solid #334155}
-video{width:100%;max-height:420px;border-radius:10px;background:#000}
-textarea{width:100%;box-sizing:border-box;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;margin:8px 0;font-family:inherit}
-.row{display:flex;gap:8px}
-button,a.dl{flex:1;padding:12px;border:none;border-radius:10px;font-weight:bold;font-size:0.9rem;cursor:pointer;text-align:center;text-decoration:none}
-.sh{background:#fe2c55;color:#fff;flex:2}
-.sh.wait{background:#9f1239;opacity:0.85}
-.cp{background:#334155;color:#fff}
-.dl{background:#0284c7;color:#fff}
+:root{color-scheme:light;--bg:#eef3ef;--card:#fff;--ink:#11261f;--soft:#4d655b;--line:#c3d3ca;--accent:#14543f;--on:#fff;--mark:#806012}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1a17;--card:#122521;--ink:#f1eee3;--soft:#9db4ab;--line:#2b473f;--accent:#d9b45a;--on:#1a1606;--mark:#d9b45a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Tajawal,system-ui,sans-serif;padding-block-end:env(safe-area-inset-bottom)}
+header{text-align:center;padding:calc(16px + env(safe-area-inset-top)) 16px 0}
+h1{margin:0;font:700 1.9rem/1.6 Amiri,serif}
+header p,.meta,#count{margin:0;color:var(--soft);font-size:.9rem}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-block-end:1px solid var(--line);text-align:center;padding:env(safe-area-inset-top) 8px 6px}
+#marks{display:flex;justify-content:center;gap:4px}
+.mark{min-width:48px;min-height:48px;border:0;background:none;color:var(--soft);font:700 2rem Amiri,serif;cursor:pointer}
+.mark.on{color:var(--mark)}
+main{max-width:1100px;margin-inline:auto;padding:16px;display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}
+.tip{grid-column:1/-1;margin:0;text-align:center;color:var(--soft)}
+article{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;scroll-margin-top:90px}
+article.done{border:2px solid var(--mark)}
+video{display:block;width:100%;aspect-ratio:9/16;max-height:62vh;object-fit:contain;background:#000;border-radius:10px}
+h2{margin:8px 0 0;font:700 1.45rem/1.8 Amiri,serif}
+textarea{width:100%;margin-block:10px;padding:10px;resize:vertical;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;font:inherit;font-size:.9rem}
+.act{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 .9rem Tajawal,system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;transition:transform .15s}
+.act:hover{border-color:var(--mark)}
+.act:active{transform:scale(.97)}
+.sh{width:100%;min-height:54px;font-size:1.05rem;background:var(--accent);border-color:var(--accent);color:var(--on)}
+.sh.wait{opacity:.65}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-block-start:8px}
+.done .tg{border-color:var(--mark);color:var(--mark)}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.act{transition:none}}
 </style>
 </head>
 <body>
-<h1>🕌 تلاوات المنشاوي اليومية</h1>
-<div class="tip">تُجهَّز الفيديوهات تلقائياً؛ اضغط الزر الجاهز (⚡) فينتسخ الوصف ويفتح TikTok</div>
-<div id="list"></div>
+<header>
+  <h1>تلاوات المنشاوي</h1>
+  <p>آخر تحديث: <span id="when"></span></p>
+</header>
+<nav aria-label="فيديوهات اليوم">
+  <div id="marks"></div>
+  <p id="count" aria-live="polite"></p>
+</nav>
+<main id="list">
+  <p class="tip">اضغط «نشر على تيك توك»، اختر TikTok من قائمة المشاركة، والصق الوصف.</p>
+</main>
 <script id="bdata" type="application/json">__DATA__</script>
 <script>
 const B = JSON.parse(document.getElementById("bdata").textContent);
-const C = {};
+const C = {}, P = {};
+const $ = id => document.getElementById(id);
+const SHARE = "نشر على تيك توك";
+let done = {};
+try { done = JSON.parse(localStorage.getItem("published")) || {}; } catch (e) {}
 
-document.getElementById("list").innerHTML = B.map((v, i) => `
-<div class="card">
-  <video controls playsinline preload="metadata" src="videos/${v.filename}#t=0.5"></video>
-  <h3>📖 ${v.surah_name} (${v.ayah_range})</h3>
-  <textarea id="txt-${i}" rows="4" readonly>${v.caption}</textarea>
-  <div class="row">
-    <button id="btn-${i}" class="sh wait" onclick="sh(${i},this)">⏳ جاري التجهيز...</button>
-    <button class="cp" onclick="cp(${i},this)">📋 نسخ</button>
-    <a class="dl" href="videos/${v.filename}" download="${v.filename}">⬇️ حفظ</a>
-  </div>
-</div>`).join("");
+$("when").textContent = new Date(__BUILT__).toLocaleString("ar", {weekday:"long", day:"numeric", month:"long", hour:"numeric", minute:"2-digit"});
+
+B.forEach((v, i) => {
+  $("list").insertAdjacentHTML("beforeend", `
+  <article id="card-${i}">
+    <video controls playsinline preload="metadata" src="videos/${v.filename}#t=0.5"></video>
+    <h2>${v.surah_name}</h2>
+    <p class="meta">${v.style}</p>
+    <p class="meta">الآيات ${v.ayah_range}، المدة ${Math.round(v.duration)} ثانية</p>
+    <label class="sr" for="txt-${i}">وصف الفيديو</label>
+    <textarea id="txt-${i}" rows="4" readonly></textarea>
+    <button id="btn-${i}" class="act sh wait">جاري التجهيز…</button>
+    <div class="row">
+      <button class="act cp">نسخ الوصف</button>
+      <a class="act" href="videos/${v.filename}" download="${v.filename}">حفظ الفيديو</a>
+      <button class="act tg"></button>
+    </div>
+  </article>`);
+  const card = $("card-" + i);
+  $("txt-" + i).value = v.caption;
+  $("btn-" + i).onclick = e => sh(i, e.currentTarget);
+  card.querySelector(".cp").onclick = e => cp(i, e.currentTarget);
+  card.querySelector(".tg").onclick = () => toggle(v.id);
+
+  const m = document.createElement("button");
+  m.className = "mark";
+  m.textContent = "۝" + (i + 1).toLocaleString("ar-EG");
+  m.setAttribute("aria-label", "الفيديو " + (i + 1) + ": " + v.surah_name);
+  m.onclick = () => card.scrollIntoView();
+  $("marks").append(m);
+});
+
+if (!B.length) $("list").innerHTML = '<p class="tip">لا توجد فيديوهات في هذه الدفعة. شغّل التوليد من جديد ثم حدّث الصفحة.</p>';
+
+function paint() {
+  let n = 0;
+  B.forEach((v, i) => {
+    const d = !!done[v.id];
+    if (d) n++;
+    $("card-" + i).classList.toggle("done", d);
+    $("marks").children[i].classList.toggle("on", d);
+    const t = $("card-" + i).querySelector(".tg");
+    t.textContent = d ? "✓ منشور" : "علّم كمنشور";
+    t.setAttribute("aria-pressed", d);
+  });
+  $("count").textContent = B.length ? "نشرت " + n + " من " + B.length : "";
+}
+
+function toggle(id) {
+  if (done[id]) delete done[id]; else done[id] = true;
+  try { localStorage.setItem("published", JSON.stringify(done)); } catch (e) {}
+  paint();
+}
+
+function markDone(id) {
+  if (!done[id]) {
+    done[id] = true;
+    try { localStorage.setItem("published", JSON.stringify(done)); } catch (e) {}
+    paint();
+  }
+}
 
 function copyGuaranteed(i) {
-  const ta = document.getElementById("txt-" + i);
+  const ta = $("txt-" + i);
   const text = B[i].caption;
   let ok = false;
   if (ta) {
-    ta.focus();
+    ta.focus({preventScroll: true});
     ta.select();
     ta.setSelectionRange(0, 99999);
     try { ok = document.execCommand("copy"); } catch (e) {}
@@ -81,63 +166,68 @@ function copyGuaranteed(i) {
   return ok;
 }
 
-async function preloadOne(i) {
-  const btn = document.getElementById("btn-" + i);
-  try {
-    const r = await fetch("videos/" + B[i].filename);
-    if (!r.ok) {
-      if (btn) btn.textContent = "❌ الفيديو غير متوفر";
-      return;
-    }
-    const bl = await r.blob();
-    C[i] = new File([bl], B[i].filename, { type: "video/mp4" });
-    if (btn) {
+function preloadOne(i) {
+  if (C[i]) return Promise.resolve();
+  return P[i] || (P[i] = (async () => {
+    const btn = $("btn-" + i);
+    try {
+      const r = await fetch("videos/" + B[i].filename);
+      if (!r.ok) { btn.textContent = "الفيديو غير متوفر"; return; }
+      const bl = await r.blob();
+      C[i] = new File([bl], B[i].filename, { type: "video/mp4" });
       btn.classList.remove("wait");
-      btn.textContent = "📲 نشر على تيك توك ⚡";
+      btn.textContent = SHARE;
+    } catch (e) {
+      btn.textContent = "تعذر التجهيز، اضغط للمحاولة";
+    } finally {
+      delete P[i];
     }
-  } catch (e) {
-    if (btn) btn.textContent = "📲 نشر على تيك توك";
-  }
+  })());
 }
 
-(async () => {
-  for (let i = 0; i < B.length; i++) {
-    await preloadOne(i);
-  }
-})();
-
 function cp(i, b) {
-  copyGuaranteed(i);
-  b.textContent = "✅ نُسخ الوصف";
+  b.textContent = copyGuaranteed(i) ? "✓ انتسخ" : "تعذر النسخ";
+  setTimeout(() => b.textContent = "نسخ الوصف", 2000);
 }
 
 async function sh(i, b) {
   copyGuaranteed(i);
   if (!C[i]) {
-    b.textContent = "⏳ لحظة، يجهز...";
+    b.textContent = "لحظة، يجهز…";
     await preloadOne(i);
-    if (!C[i]) return;
-    b.textContent = "✅ نُسخ الوصف — اضغط لفتح TikTok";
+    if (C[i]) b.textContent = "انتسخ الوصف، اضغط للمشاركة";
     return;
   }
-  b.textContent = "✅ نُسخ الوصف — جاري المشاركة";
+  b.textContent = "انتسخ الوصف، جاري المشاركة";
   if (navigator.canShare && navigator.canShare({ files: [C[i]] })) {
     try {
       await navigator.share({ files: [C[i]] });
+      markDone(B[i].id);
+      b.textContent = SHARE;
       return;
     } catch (e) {
-      if (e.name === "AbortError") return;
+      if (e.name === "AbortError") { b.textContent = SHARE; return; }
     }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(C[i]);
   a.download = B[i].filename;
   a.click();
-  b.textContent = "⬇️ حُفظ ونُسخ الوصف";
+  markDone(B[i].id);
+  b.textContent = "انحفظ الفيديو وانتسخ الوصف";
 }
+
+document.addEventListener("play", e => {
+  document.querySelectorAll("video").forEach(x => { if (x !== e.target) x.pause(); });
+}, true);
+
+paint();
+(async () => {
+  for (let i = 0; i < B.length; i++) await preloadOne(i);
+})();
 </script>
 </body>
-</html>""".replace("__DATA__", dj)
+</html>""".replace("__BUILT__", str(int(time.time() * 1000))).replace("__DATA__", dj)
 
 with open("docs/index.html", "w", encoding="utf-8") as f:
     f.write(html)
