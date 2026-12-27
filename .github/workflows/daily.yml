@@ -1,34 +1,26 @@
 name: Daily Minshawi Site
-
 on:
   schedule:
     - cron: '0 9 * * *'
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install dependencies
-        run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install requests pillow
-      - name: Generate videos and site
-        env:
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install requests pillow
+      - env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: python build_site.py
-      - name: Publish site
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add docs history.json
-          git commit -m 'Update daily videos site' || exit 0
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -f docs history.json
+          git commit -m update || exit 0
+          git pull --rebase --autostash origin main
           git push
