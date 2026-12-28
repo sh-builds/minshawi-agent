@@ -15,7 +15,7 @@ GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 
 DAILY_LIMIT = 5
 MIN_VIDEO_SEC = 20.0
-MAX_VIDEO_SEC = 58.0
+MAX_VIDEO_SEC = 75.0
 PAD_SEC = 1.2
 
 WATERMARK_TEXT = "@MMINSHAWII"
@@ -220,6 +220,289 @@ def fetch_tafsir(surah, ayah):
 
 
 def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
+    src = Image.open(raw_png_path).convert("RGBA")
+    _, _, _, a0 = src.getpixel((0, 0))
+
+    if a0 == 0:
+        _, _, _, alpha = src.split()
+    else:
+        gray = src.convert("L")
+        alpha = gray.point(lambda p: max(0, min(255, int((232 - p) * 255 / 145))))
+
+    white_layer = Image.new("RGBA", src.size, (255, 255, 255, 255))
+    white_layer.putalpha(alpha)
+
+    canvas_w, canvas_h = 1080, 1920
+    safe_top = 290
+    safe_bottom = 1450
+    max_content_h = safe_bottom - safe_top
+
+    target_w = 960
+    ratio = target_w / src.width
+    target_h = int(src.height * ratio)
+
+    max_ayah_h = 780 if tafsir_text else 1120
+    if target_h > max_ayah_h:
+        target_h = max_ayah_h
+        target_w = int(src.width * (target_h / src.height))
+
+    tafsir_lines = []
+    tafsir_font_size = 36
+    line_height = 50
+    tafsir_gap = 38
+    tafsir_block_h = 0
+
+    if tafsir_text:
+        for fsize in range(36, 22, -2):
+            wrap_w = max(28, int(920 / (fsize * 0.52)))
+            lines = textwrap.wrap(tafsir_text, width=wrap_w)
+            lh = fsize + 14
+            block_h = len(lines) * lh + tafsir_gap
+            if target_h + block_h <= max_content_h:
+                tafsir_lines = lines
+                tafsir_font_size = fsize
+                line_height = lh
+                tafsir_block_h = block_h
+                break
+        else:
+            tafsir_font_size = 24
+            line_height = 36
+            tafsir_lines = textwrap.wrap(tafsir_text, width=68)
+            tafsir_block_h = len(tafsir_lines) * line_height + tafsir_gap
+            if target_h + tafsir_block_h > max_content_h:
+                target_h = max(320, max_content_h - tafsir_block_h)
+                target_w = int(src.width * (target_h / src.height))
+
+    resized_text = white_layer.resize((target_w, target_h), Image.Resampling.LANCZOS)
+
+    shadow = Image.new("RGBA", resized_text.size, (0, 0, 0, 230))
+    shadow.putalpha(resized_text.split()[3])
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=4))
+
+    total_block_h = target_h + tafsir_block_h
+    start_y = safe_top + max(0, (max_content_h - total_block_h) // 2)
+
+    canvas = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+
+    if WATERMARK_TEXT:
+        wm_font = get_arabic_font(28)
+        wm_text = " ".join(list(WATERMARK_TEXT)) if WATERMARK_TEXT.isascii() else WATERMARK_TEXT
+        wm_bbox = draw.textbbox((0, 0), wm_text, font=wm_font)
+        wm_x = (canvas_w - (wm_bbox[2] - wm_bbox[0])) // 2
+        wm_y = 215
+        draw.text((wm_x + 2, wm_y + 2), wm_text, font=wm_font, fill=(0, 0, 0, 180))
+        draw.text((wm_x, wm_y), wm_text, font=wm_font, fill=(255, 255, 255, 175))
+
+    x = (canvas_w - target_w) // 2
+    canvas.paste(shadow, (x + 3, start_y + 4), shadow)
+    canvas.paste(resized_text, (x, start_y), resized_text)
+
+    if tafsir_lines:
+        t_font = get_arabic_font(tafsir_font_size)
+        curr_y = start_y + target_h + tafsir_gap
+        for line in tafsir_lines:
+            kwargs = {"font": t_font, "direction": "rtl", "language": "ar"}
+            bbox = draw.textbbox((0, 0), line, **kwargs)
+            line_w = bbox[2] - bbox[0]
+            lx = (canvas_w - line_w) // 2
+            draw.text((lx + 2, curr_y + 3), line, fill=(0, 0, 0, 235), **kwargs)
+            draw.text((lx, curr_y), line, fill=(242, 244, 248, 240), **kwargs)
+            curr_y += line_height
+
+    overlay_path = os.path.join(WORK_DIR, f"overlay_{index}.png")
+    canvas.save(overlay_path)
+    return overlay_path
+
+
+def probe_exact_range(surah, start_ayah, end_ayah, style, used_set):
+    """يحمّل نطاق الآيات المحدد كاملاً ويتحقق أن مدته مناسبة."""
+    os.makedirs(WORK_DIR, exist_ok=True)
+    base_audio_url = RECITERS[style]
+    selected = []
+    total_audio_dur = 0.0
+
+    for ayah in range(start_ayah, end_ayah + 1):
+        key = f"{style}:{surah}:{ayah}"
+        if key in used_set:
+            return None
+        audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
+        audio_path = os.path.join(WORK_DIR, f"{style}_{surah:03d}_{ayah:03d}.mp3")
+        try:
+            r = requests.get(audio_url, timeout=15)
+            if r.status_code != 200:
+                return None
+            with open(audio_path, "wb") as f:
+                f.write(r.content)
+            dur = get_audio_duration(audio_path)
+        except Exception:
+            return None
+
+        selected.append({"key": key, "ayah": ayah, "audio": audio_path, "duration": dur})
+        total_audio_dur += dur
+
+    final_dur = total_audio_dur + PAD_SEC
+    if selected and MIN_VIDEO_SEC <= final_dur <= MAX_VIDEO_SEC:
+        return selected
+    return None
+
+
+def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, style, used_set):
+    """للبحث التلقائي: يجمع آيات متتالية بسقف مرن (20-75 ثانية) وينتهي فقط عند وقفة نفس تامة."""
+    os.makedirs(WORK_DIR, exist_ok=True)
+    base_audio_url = RECITERS[style]
+    candidates = []
+    total_audio_dur = 0.0
+
+    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 20) + 1):
+        key = f"{style}:{surah}:{ayah}"
+        if key in used_set:
+            break
+
+        audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
+        audio_path = os.path.join(WORK_DIR, f"{style}_{surah:03d}_{ayah:03d}.mp3")
+        try:
+            r = requests.get(audio_url, timeout=15)
+            if r.status_code != 200:
+                break
+            with open(audio_path, "wb") as f:
+                f.write(r.content)
+            dur = get_audio_duration(audio_path)
+        except Exception:
+            break
+
+        if total_audio_dur + dur + PAD_SEC <= MAX_VIDEO_SEC:
+            is_end_of_surah = (ayah == max_ayah_in_surah)
+            clean_stop = is_end_of_surah or has_clean_ending(audio_path, dur)
+            candidates.append({
+                "key": key,
+                "ayah": ayah,
+                "audio": audio_path,
+                "duration": dur,
+                "clean_stop": clean_stop
+            })
+            total_audio_dur += dur
+        else:
+            break
+
+    while candidates:
+        cur_dur = sum(x["duration"] for x in candidates) + PAD_SEC
+        if MIN_VIDEO_SEC <= cur_dur <= MAX_VIDEO_SEC and candidates[-1]["clean_stop"]:
+            return candidates
+        candidates.pop()
+
+    return None
+
+
+def attach_visuals(surah, timed_items, style):
+    result = []
+    for idx, item in enumerate(timed_items):
+        ayah = item["ayah"]
+        img_url = f"https://everyayah.com/data/images_png/{surah}_{ayah}.png"
+        raw_img_path = os.path.join(WORK_DIR, f"raw_{surah}_{ayah}.png")
+        img_resp = requests.get(img_url, timeout=20)
+        img_resp.raise_for_status()
+        with open(raw_img_path, "wb") as f:
+            f.write(img_resp.content)
+
+        tafsir_text = fetch_tafsir(surah, ayah)
+        overlay_path = prepare_mushaf_overlay(raw_img_path, idx, tafsir_text=tafsir_text)
+
+        result.append({
+            "key": item["key"],
+            "ayah": ayah,
+            "overlay": overlay_path,
+            "audio": item["audio"],
+            "duration": item["duration"]
+        })
+    return result
+
+
+def get_valid_video_url(videos_dict):
+    for quality in ("medium", "large", "small"):
+        vid = videos_dict.get(quality)
+        if vid and vid.get("url"):
+            return vid["url"], vid.get("width", 0), vid.get("height", 0)
+    return None, 0, 0
+
+
+def fetch_unique_pixabay_video(history, allow_reset=True):
+    if not PIXABAY_API_KEY:
+        raise RuntimeError("متغير PIXABAY_API_KEY غير مضبوط في إعدادات السيرفر.")
+
+    queries = list(BG_QUERIES)
+    random.shuffle(queries)
+    used_vids = set(history["used_video_ids"])
+
+    chosen_hit = None
+    chosen_url = None
+
+    for query in queries[:5]:
+        url = "https://pixabay.com/api/videos/"
+        params = {
+            "key": PIXABAY_API_KEY,
+            "q": query,
+            "video_type": "film",
+            "safesearch": "true",
+            "page": random.randint(1, 15),
+            "per_page": 30
+        }
+        resp = requests.get(url, params=params, timeout=15)
+        resp.raise_for_status()
+        data = resp.json()
+        hits = data.get("hits", [])
+
+        if not hits:
+            params["page"] = 1
+            resp = requests.get(url, params=params, timeout=15)
+            resp.raise_for_status()
+            hits = resp.json().get("hits", [])
+
+        random.shuffle(hits)
+        for hit in hits:
+            if hit["id"] in used_vids:
+                continue
+            v_url, w, h = get_valid_video_url(hit.get("videos", {}))
+            if not v_url:
+                continue
+            if h > w:
+                chosen_hit = hit
+                chosen_url = v_url
+                break
+            if not chosen_url:
+                chosen_hit = hit
+                chosen_url = v_url
+
+        if chosen_hit and chosen_url:
+            break
+
+    if not chosen_url or not chosen_hit:
+        if allow_reset and history["used_video_ids"]:
+            print("🔄 تم استخدام جميع خلفيات Pixabay المتاحة، جاري تجديد القائمة تلقائياً...")
+            history["used_video_ids"] = []
+            save_history(history)
+            return fetch_unique_pixabay_video(history, allow_reset=False)
+        raise RuntimeError("لم يتم العثور على فيديو خلفية في Pixabay.")
+
+    bg_path = os.path.join(WORK_DIR, "bg_raw.mp4")
+    with requests.get(chosen_url, stream=True, timeout=45) as r:
+        r.raise_for_status()
+        with open(bg_path, "wb") as f:
+            for chunk in r.iter_content(chunk_size=8192):
+                f.write(chunk)
+
+    return bg_path, chosen_hit["id"]
+
+
+def run_ffmpeg(cmd):
+    try:
+        subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    except subprocess.CalledProcessError as e:
+        err_tail = (e.stderr or "")[-600:]
+        raise RuntimeError(f"فشل أمر FFmpeg:\n{err_tail}")
+
+
+def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number, index, tafsir_text=""):
     src = Image.open(raw_png_path).convert("RGBA")
     _, _, _, a0 = src.getpixel((0, 0))
 
