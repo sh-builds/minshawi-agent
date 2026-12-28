@@ -189,7 +189,14 @@
     "mujawwad:14:38",
     "mujawwad:14:39",
     "mujawwad:14:40",
-    "mujawwad:14:41"
+    "mujawwad:14:41",
+    "mujawwad:1:1",
+    "mujawwad:1:2",
+    "mujawwad:1:3",
+    "mujawwad:1:4",
+    "mujawwad:1:5",
+    "mujawwad:1:6",
+    "mujawwad:1:7"
   ],
   "used_video_ids": [
     286272,
@@ -249,6 +256,7 @@
     214413,
     362806,
     20831,
-    197996
+    197996,
+    59291
   ]
 }
