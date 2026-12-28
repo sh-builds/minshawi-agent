@@ -223,7 +223,14 @@
     "mujawwad:110:3",
     "mujawwad:105:1",
     "mujawwad:105:2",
-    "mujawwad:105:3"
+    "mujawwad:105:3",
+    "murattal:107:1",
+    "murattal:107:2",
+    "murattal:107:3",
+    "murattal:107:4",
+    "murattal:107:5",
+    "murattal:107:6",
+    "murattal:107:7"
   ],
   "used_video_ids": [
     286272,
@@ -289,6 +296,7 @@
     153559,
     64767,
     241923,
-    368458
+    368458,
+    264197
   ]
 }
