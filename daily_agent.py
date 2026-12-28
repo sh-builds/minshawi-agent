@@ -29,7 +29,6 @@ RECITERS = {
     "mujawwad": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps"
 }
 
-# مقاطع مكتملة المعنى والقفلة الصوتية (سورة، أول آية، آخر آية، الأسلوب، التصنيف، العنوان)
 MINSHAWI_GEMS = [
     # النهاوند
     (31, 12, 13, "mujawwad", "nahawand", "مقام النهاوند - وصايا لقمان"),
@@ -159,7 +158,6 @@ def get_audio_duration(file_path):
 
 
 def analyze_ending_quality(file_path, dur):
-    """يفحص نهاية الآية صوتياً: هل انتهت بوقفة نفس نظيفة، وهل سبقها مدّ وقرار صوتي قوي؟"""
     cmd = [
         "ffmpeg", "-hide_banner", "-sseof", "-3.2", "-i", file_path,
         "-af", "silencedetect=noise=-34dB:d=0.18,volumedetect",
@@ -184,7 +182,6 @@ def analyze_ending_quality(file_path, dur):
     if tail_silence <= 0.0:
         return False, 0.0
 
-    # قياس امتلاء المدّ الصوتي في الثواني الأخيرة قبل الوقفة
     mean_m = re.search(r"mean_volume:\s*(-?[0-9.]+)\s*dB", err)
     max_m = re.search(r"max_volume:\s*(-?[0-9.]+)\s*dB", err)
     madd_bonus = 0.0
@@ -340,7 +337,6 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
 
 
 def probe_exact_range(surah, start_ayah, end_ayah, style, used_set):
-    """يحمّل نطاق الآيات المحدد كاملاً ويتحقق أن مدته مناسبة."""
     os.makedirs(WORK_DIR, exist_ok=True)
     base_audio_url = RECITERS[style]
     selected = []
@@ -372,7 +368,6 @@ def probe_exact_range(surah, start_ayah, end_ayah, style, used_set):
 
 
 def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, style, used_set):
-    """يختار أفضل وقفة مدّ وقرار صوتي، ويفضّل المقاطع القصيرة المركّزة (25-45ث) متى اكتملت القفلة."""
     os.makedirs(WORK_DIR, exist_ok=True)
     base_audio_url = RECITERS[style]
     candidates = []
@@ -420,7 +415,6 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, style, used_set):
         cur_dur = sum(x["duration"] for x in candidates[:idx + 1]) + PAD_SEC
         cand = candidates[idx]
         if MIN_VIDEO_SEC <= cur_dur <= MAX_VIDEO_SEC and cand["clean_stop"]:
-            # أولوية للمقاطع القصيرة المركّزة (24-45ث) إذا اكتمل فيها المدّ والقرار الصوتي
             if cur_dur <= 45.0:
                 brevity_bonus = 3.2
             elif cur_dur <= 58.0:
@@ -504,4 +498,21 @@ def fetch_unique_pixabay_video(history, allow_reset=True):
             hits = resp.json().get("hits", [])
 
         random.shuffle(hits)
- 
+        for hit in hits:
+            if hit["id"] in used_vids:
+                continue
+            v_url, w, h = get_valid_video_url(hit.get("videos", {}))
+            if not v_url:
+                continue
+            if h > w:
+                chosen_hit = hit
+                chosen_url = v_url
+                break
+            if not chosen_url:
+                chosen_hit = hit
+                chosen_url = v_url
+
+        if chosen_hit and chosen_url:
+            break
+
+    if not chosen_url o
