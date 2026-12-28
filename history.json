@@ -401,7 +401,15 @@
     "qatami:56:96",
     "minshawi_mujawwad:39:53",
     "abdulbasit_mujawwad:49:13",
-    "husary_mujawwad:4:96"
+    "husary_mujawwad:4:96",
+    "dosari:99:1",
+    "dosari:99:2",
+    "dosari:99:3",
+    "dosari:99:4",
+    "dosari:99:5",
+    "dosari:99:6",
+    "dosari:99:7",
+    "dosari:99:8"
   ],
   "used_video_ids": [
     286272,
@@ -505,6 +513,7 @@
     348057,
     155033,
     164802,
-    160973
+    160973,
+    335546
   ]
 }
