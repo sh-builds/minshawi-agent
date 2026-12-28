@@ -1,309 +1,264 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="تلاوات خاشعة">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon.png">
-    <title>روائع التلاوات الخاشعة - 2026-12-28</title>
-    <style>
-        * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
-        body {
-            margin: 0; padding: 14px; background: #0f172a; color: #f8fafc;
-            max-width: 540px; margin-inline: auto; padding-bottom: 40px;
-        }
-        header {
-            text-align: center; padding: 12px 0 10px;
-        }
-        header h1 { margin: 0; font-size: 1.25rem; color: #38bdf8; }
-        header p { margin: 5px 0 0; font-size: 0.85rem; color: #94a3b8; }
-        .tabs {
-            display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 14px;
-            scrollbar-width: none; position: sticky; top: 0; background: #0f172a; z-index: 10;
-        }
-        .tabs::-webkit-scrollbar { display: none; }
-        .tab-btn {
-            flex: 0 0 auto; padding: 8px 14px; border-radius: 20px;
-            border: 1px solid #334155; background: #1e293b; color: #cbd5e1;
-            font-size: 0.83rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
-        }
-        .tab-btn.active {
-            background: #10b981; color: #052e16; border-color: #10b981;
-        }
-        .card {
-            background: #1e293b; border-radius: 16px; padding: 14px; margin-bottom: 18px;
-            box-shadow: 0 6px 18px rgba(0,0,0,0.35); border: 2px solid #334155;
-            transition: all 0.25s ease;
-        }
-        .card.hidden { display: none; }
-        .card.selected {
-            border-color: #10b981;
-            background: #162a2d;
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25), 0 8px 22px rgba(0,0,0,0.45);
-        }
-        .card-header {
-            display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px;
-        }
-        .reciter-badge {
-            font-size: 0.82rem; font-weight: 700; color: #fbbf24; margin-bottom: 3px;
-        }
-        .title { font-weight: 700; font-size: 1.02rem; color: #f1f5f9; }
-        .badge {
-            background: #0284c7; color: #fff; font-size: 0.72rem;
-            padding: 4px 9px; border-radius: 20px; font-weight: 600; white-space: nowrap;
-        }
-        video {
-            width: 100%; border-radius: 12px; background: #000;
-            max-height: 440px; display: block;
-        }
-        .caption-box {
-            background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-            padding: 10px; margin: 10px 0; font-size: 0.86rem; line-height: 1.5;
-            white-space: pre-wrap; color: #cbd5e1;
-        }
-        .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .btn {
-            flex: 1 1 auto; text-align: center; padding: 11px 10px; border-radius: 10px;
-            font-weight: 700; font-size: 0.88rem; text-decoration: none;
-            border: none; cursor: pointer; display: inline-flex; align-items: center;
-            justify-content: center; gap: 5px;
-        }
-        .btn-tiktok { flex: 1 1 100%; background: #10b981; color: #052e16; font-size: 0.95rem; }
-        .btn-download { background: #3b82f6; color: #fff; }
-        .btn-copy { background: #475569; color: #f8fafc; }
-        .btn:active { transform: scale(0.98); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07131f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="تلاوات خاشعة">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap">
+<title>روائع التلاوات الخاشعة - 2026-12-28</title>
+<style>
+:root{color-scheme:dark;--ink:#07131f;--panel:#0d2032;--line:rgba(224,184,102,.22);--gold:#e0b866;--text:#f4eee0;--muted:#a3b4c6;--teal:#3cc9a9;
+--star:polygon(50% 0,65% 15%,85% 15%,85% 35%,100% 50%,85% 65%,85% 85%,65% 85%,50% 100%,35% 85%,15% 85%,15% 65%,0 50%,15% 35%,15% 15%,35% 15%)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Cairo,system-ui,sans-serif;background:radial-gradient(90% 420px at 50% 0,#163b5c,transparent) no-repeat,var(--ink)}
+main{max-width:1080px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:12px}
+h1{margin:0;font:700 clamp(1.8rem,8vw,3rem)/1.5 'Aref Ruqaa',serif;color:var(--gold)}
+header p{margin:0;color:var(--muted);font-size:.85rem}
+.seal{--p:0;flex:none;width:92px;aspect-ratio:1;display:grid;place-items:center;clip-path:var(--star);background:conic-gradient(var(--teal) calc(var(--p)*1%),var(--gold) 0)}
+.seal span{width:84%;aspect-ratio:1;display:grid;place-content:center;text-align:center;line-height:1.1;clip-path:var(--star);background:var(--ink)}
+.seal b{font-size:1.5rem}.seal small{font-size:.7rem;color:var(--muted)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin-bottom:12px;background:var(--ink);scrollbar-width:none}
+.list{display:grid;gap:20px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.card{padding:12px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+.card.active{border-color:var(--gold)}
+.card.done{border-color:var(--teal)}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.num{flex:none;width:44px;aspect-ratio:1;display:grid;place-items:center;clip-path:var(--star);background:var(--gold);color:var(--ink);font-weight:700}
+h2{margin:0;font:700 1.4rem/1.5 'Aref Ruqaa',serif}
+.meta{display:flex;flex-wrap:wrap;column-gap:12px;font-size:.78rem;color:var(--muted)}
+video{display:block;width:100%;aspect-ratio:9/16;max-height:68vh;object-fit:contain;background:#000;border-radius:12px}
+summary{cursor:pointer;padding:11px 4px;font-size:.85rem;color:var(--muted)}
+.cap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.7;padding:0 4px 12px}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button,.btn{display:flex;align-items:center;justify-content:center;min-height:46px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:700 .82rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--gold)}
+button:active,.btn:active{transform:scale(.98)}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.share{grid-column:1/-1;min-height:54px;font-size:1rem;background:var(--gold);color:var(--ink)}
+nav button{flex:none;min-height:44px;padding-inline:16px;border-radius:99px}
+nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.done .mark{background:var(--teal);color:var(--ink)}
+#toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:12px 16px;border-radius:12px;background:var(--text);color:var(--ink);text-align:center;font-weight:700;opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-    <header>
-        <h1>🌙 روائع التلاوات الخاشعة</h1>
-        <p>دفعة اليوم: 2026-12-28 (5 قراء مميزين)</p>
-    </header>
-
-    <div class="tabs">
-        <button class="tab-btn active" onclick="filterReciter('all', this)">الكل (5)</button>
-        <button class="tab-btn" onclick="filterReciter('minshawi', this)">المنشاوي</button>
-        <button class="tab-btn" onclick="filterReciter('abdulbasit', this)">عبد الباسط</button>
-        <button class="tab-btn" onclick="filterReciter('husary', this)">الحصري</button>
-        <button class="tab-btn" onclick="filterReciter('dosari', this)">الدوسري</button>
-        <button class="tab-btn" onclick="filterReciter('qatami', this)">القطامي</button>
+<main>
+<header>
+  <div><h1>روائع التلاوات الخاشعة</h1><p>دفعة 2026-12-28</p></div>
+  <div class="seal" id="seal" role="status" aria-label="عدد المقاطع المنشورة"><span><b id="count">0</b><small>من 5</small></span></div>
+</header>
+<nav aria-label="تصفية حسب القارئ"><button data-r="all" aria-pressed="true">الكل (5)</button><button data-r="minshawi" aria-pressed="false">المنشاوي (1)</button><button data-r="abdulbasit" aria-pressed="false">عبد الباسط (1)</button><button data-r="husary" aria-pressed="false">الحصري (1)</button><button data-r="dosari" aria-pressed="false">الدوسري (1)</button><button data-r="qatami" aria-pressed="false">القطامي (1)</button></nav>
+<div class="list" id="list">
+<article class="card" data-reciter="minshawi" data-name="minshawi_mujawwad_s39_a53_53.mp4" data-url="videos/minshawi_mujawwad_s39_a53_53.mp4?v=1798450296">
+  <div class="head">
+    <span class="num">1</span>
+    <div>
+      <h2>سُورَةُ الزُّمَرِ</h2>
+      <div class="meta"><span>الشيخ محمد صديق المنشاوي</span><span>53-53</span><span>مقام الحجاز - قل يا عبادي الذين أسرفوا</span><span>43.8 ث</span></div>
     </div>
+  </div>
+  <video controls playsinline src="videos/minshawi_mujawwad_s39_a53_53.mp4?v=1798450296" poster="videos/minshawi_mujawwad_s39_a53_53.jpg?v=1798450296" preload="none"></video>
+  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ محمد صديق المنشاوي 🤍
+📖 سُورَةُ الزُّمَرِ | الآيات (53 - 53)
 
-    
-        <div class="card" id="card-1" data-reciter="minshawi">
-            <div class="card-header">
-                <div>
-                    <div class="reciter-badge">🎙️ الشيخ محمد صديق المنشاوي</div>
-                    <div class="title">1. سُورَةُ غَافِرٍ (44-44)</div>
-                </div>
-                <span class="badge">مقام النهاوند - وأفوض أمري إلى الله • 27.4ث</span>
-            </div>
-            <video controls playsinline preload="auto" src="videos/minshawi_mujawwad_s40_a44_44.mp4" onplay="markSelected('card-1')"></video>
-            <div class="caption-box" id="cap-1">تلاوة خاشعة بصوت الشيخ محمد صديق المنشاوي 🤍
-📖 سُورَةُ غَافِرٍ | الآيات (44 - 44)
+#قرآن #المنشاوي #المنشاوي_مجود #تلاوات_خاشعة #القرآن_الكريم</div></details>
+  <div class="btns">
+    <button class="share" data-act="share">انشر على تيك توك</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <a class="btn" href="videos/minshawi_mujawwad_s39_a53_53.mp4?v=1798450296" download="minshawi_mujawwad_s39_a53_53.mp4">حفظ الفيديو</a>
+    <button class="mark" data-act="mark">علّمه منشور</button>
+  </div>
+</article>
+<article class="card" data-reciter="abdulbasit" data-name="abdulbasit_mujawwad_s49_a13_13.mp4" data-url="videos/abdulbasit_mujawwad_s49_a13_13.mp4?v=1798450296">
+  <div class="head">
+    <span class="num">2</span>
+    <div>
+      <h2>سُورَةُ الحُجُرَاتِ</h2>
+      <div class="meta"><span>الشيخ عبد الباسط عبد الصمد</span><span>13-13</span><span>تلاوة مجودة - يا أيها الناس إنا خلقناكم</span><span>65.0 ث</span></div>
+    </div>
+  </div>
+  <video controls playsinline src="videos/abdulbasit_mujawwad_s49_a13_13.mp4?v=1798450296" poster="videos/abdulbasit_mujawwad_s49_a13_13.jpg?v=1798450296" preload="none"></video>
+  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ عبد الباسط عبد الصمد 🤍
+📖 سُورَةُ الحُجُرَاتِ | الآيات (13 - 13)
 
-#قرآن #المنشاوي #المنشاوي_مجود #تلاوات_خاشعة #القرآن_الكريم</div>
-            <div class="actions">
-                <button class="btn btn-tiktok" onclick="shareToTikTok('card-1', 'videos/minshawi_mujawwad_s40_a44_44.mp4', 'minshawi_mujawwad_s40_a44_44.mp4', 'cap-1', this)">
-                    🎵 نشر على تيك توك + نسخ الوصف
-                </button>
-                <a class="btn btn-download" href="videos/minshawi_mujawwad_s40_a44_44.mp4" download="minshawi_mujawwad_s40_a44_44.mp4" onclick="markSelected('card-1')">
-                    ⬇️ حفظ
-                </a>
-                <button class="btn btn-copy" onclick="copyCaption('card-1', 'cap-1', this)">
-                    📋 نسخ
-                </button>
-            </div>
-        </div>
-        
-        <div class="card" id="card-2" data-reciter="abdulbasit">
-            <div class="card-header">
-                <div>
-                    <div class="reciter-badge">🎙️ الشيخ عبد الباسط عبد الصمد</div>
-                    <div class="title">2. سُورَةُ ٱلْفَاتِحَةِ (1-7)</div>
-                </div>
-                <span class="badge">تلاوة مجودة - سورة الفاتحة • 79.8ث</span>
-            </div>
-            <video controls playsinline preload="auto" src="videos/abdulbasit_mujawwad_s1_a1_7.mp4" onplay="markSelected('card-2')"></video>
-            <div class="caption-box" id="cap-2">تلاوة خاشعة بصوت الشيخ عبد الباسط عبد الصمد 🤍
-📖 سُورَةُ ٱلْفَاتِحَةِ | الآيات (1 - 7)
+#قرآن #عبدالباسط_عبدالصمد #تلاوات_خاشعة #حنجرة_ذهبية #القرآن_الكريم</div></details>
+  <div class="btns">
+    <button class="share" data-act="share">انشر على تيك توك</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <a class="btn" href="videos/abdulbasit_mujawwad_s49_a13_13.mp4?v=1798450296" download="abdulbasit_mujawwad_s49_a13_13.mp4">حفظ الفيديو</a>
+    <button class="mark" data-act="mark">علّمه منشور</button>
+  </div>
+</article>
+<article class="card" data-reciter="husary" data-name="husary_mujawwad_s4_a96_96.mp4" data-url="videos/husary_mujawwad_s4_a96_96.mp4?v=1798450296">
+  <div class="head">
+    <span class="num">3</span>
+    <div>
+      <h2>سُورَةُ النِّسَاءِ</h2>
+      <div class="meta"><span>الشيخ محمود خليل الحصري</span><span>96-96</span><span>تلاوة مجودة خاشعة</span><span>34.9 ث</span></div>
+    </div>
+  </div>
+  <video controls playsinline src="videos/husary_mujawwad_s4_a96_96.mp4?v=1798450296" poster="videos/husary_mujawwad_s4_a96_96.jpg?v=1798450296" preload="none"></video>
+  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ محمود خليل الحصري 🤍
+📖 سُورَةُ النِّسَاءِ | الآيات (96 - 96)
 
-#قرآن #عبدالباسط_عبدالصمد #تلاوات_خاشعة #حنجرة_ذهبية #القرآن_الكريم</div>
-            <div class="actions">
-                <button class="btn btn-tiktok" onclick="shareToTikTok('card-2', 'videos/abdulbasit_mujawwad_s1_a1_7.mp4', 'abdulbasit_mujawwad_s1_a1_7.mp4', 'cap-2', this)">
-                    🎵 نشر على تيك توك + نسخ الوصف
-                </button>
-                <a class="btn btn-download" href="videos/abdulbasit_mujawwad_s1_a1_7.mp4" download="abdulbasit_mujawwad_s1_a1_7.mp4" onclick="markSelected('card-2')">
-                    ⬇️ حفظ
-                </a>
-                <button class="btn btn-copy" onclick="copyCaption('card-2', 'cap-2', this)">
-                    📋 نسخ
-                </button>
-            </div>
-        </div>
-        
-        <div class="card" id="card-3" data-reciter="husary">
-            <div class="card-header">
-                <div>
-                    <div class="reciter-badge">🎙️ الشيخ محمود خليل الحصري</div>
-                    <div class="title">3. سُورَةُ العَلَقِ (7-9)</div>
-                </div>
-                <span class="badge">تلاوة مجودة خاشعة • 29.6ث</span>
-            </div>
-            <video controls playsinline preload="auto" src="videos/husary_mujawwad_s96_a7_9.mp4" onplay="markSelected('card-3')"></video>
-            <div class="caption-box" id="cap-3">تلاوة خاشعة بصوت الشيخ محمود خليل الحصري 🤍
-📖 سُورَةُ العَلَقِ | الآيات (7 - 9)
+#قرآن #الحصري #محمود_خليل_الحصري #تلاوات_خاشعة #القرآن_الكريم</div></details>
+  <div class="btns">
+    <button class="share" data-act="share">انشر على تيك توك</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <a class="btn" href="videos/husary_mujawwad_s4_a96_96.mp4?v=1798450296" download="husary_mujawwad_s4_a96_96.mp4">حفظ الفيديو</a>
+    <button class="mark" data-act="mark">علّمه منشور</button>
+  </div>
+</article>
+<article class="card" data-reciter="dosari" data-name="dosari_s99_a1_8.mp4" data-url="videos/dosari_s99_a1_8.mp4?v=1798450296">
+  <div class="head">
+    <span class="num">4</span>
+    <div>
+      <h2>سُورَةُ الزَّلۡزَلَةِ</h2>
+      <div class="meta"><span>الشيخ ياسر الدوسري</span><span>1-8</span><span>تلاوة خاشعة - سورة الزلزلة كاملة</span><span>57.6 ث</span></div>
+    </div>
+  </div>
+  <video controls playsinline src="videos/dosari_s99_a1_8.mp4?v=1798450296" poster="videos/dosari_s99_a1_8.jpg?v=1798450296" preload="none"></video>
+  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ ياسر الدوسري 🤍
+📖 سُورَةُ الزَّلۡزَلَةِ | الآيات (1 - 8)
 
-#قرآن #الحصري #محمود_خليل_الحصري #تلاوات_خاشعة #القرآن_الكريم</div>
-            <div class="actions">
-                <button class="btn btn-tiktok" onclick="shareToTikTok('card-3', 'videos/husary_mujawwad_s96_a7_9.mp4', 'husary_mujawwad_s96_a7_9.mp4', 'cap-3', this)">
-                    🎵 نشر على تيك توك + نسخ الوصف
-                </button>
-                <a class="btn btn-download" href="videos/husary_mujawwad_s96_a7_9.mp4" download="husary_mujawwad_s96_a7_9.mp4" onclick="markSelected('card-3')">
-                    ⬇️ حفظ
-                </a>
-                <button class="btn btn-copy" onclick="copyCaption('card-3', 'cap-3', this)">
-                    📋 نسخ
-                </button>
-            </div>
-        </div>
-        
-        <div class="card" id="card-4" data-reciter="dosari">
-            <div class="card-header">
-                <div>
-                    <div class="reciter-badge">🎙️ الشيخ ياسر الدوسري</div>
-                    <div class="title">4. سُورَةُ المُؤۡمِنُونَ (115-118)</div>
-                </div>
-                <span class="badge">تلاوة خاشعة - أفحسبتم أنما خلقناكم عبثا • 57.3ث</span>
-            </div>
-            <video controls playsinline preload="auto" src="videos/dosari_s23_a115_118.mp4" onplay="markSelected('card-4')"></video>
-            <div class="caption-box" id="cap-4">تلاوة خاشعة بصوت الشيخ ياسر الدوسري 🤍
-📖 سُورَةُ المُؤۡمِنُونَ | الآيات (115 - 118)
+#قرآن #ياسر_الدوسري #الشيخ_ياسر_الدوسري #تلاوات_خاشعة #القرآن_الكريم</div></details>
+  <div class="btns">
+    <button class="share" data-act="share">انشر على تيك توك</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <a class="btn" href="videos/dosari_s99_a1_8.mp4?v=1798450296" download="dosari_s99_a1_8.mp4">حفظ الفيديو</a>
+    <button class="mark" data-act="mark">علّمه منشور</button>
+  </div>
+</article>
+<article class="card" data-reciter="qatami" data-name="qatami_s41_a30_32.mp4" data-url="videos/qatami_s41_a30_32.mp4?v=1798450296">
+  <div class="head">
+    <span class="num">5</span>
+    <div>
+      <h2>سُورَةُ فُصِّلَتۡ</h2>
+      <div class="meta"><span>الشيخ ناصر القطامي</span><span>30-32</span><span>تلاوة خاشعة - إن الذين قالوا ربنا الله ثم استقاموا</span><span>61.0 ث</span></div>
+    </div>
+  </div>
+  <video controls playsinline src="videos/qatami_s41_a30_32.mp4?v=1798450296" poster="videos/qatami_s41_a30_32.jpg?v=1798450296" preload="none"></video>
+  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ ناصر القطامي 🤍
+📖 سُورَةُ فُصِّلَتۡ | الآيات (30 - 32)
 
-#قرآن #ياسر_الدوسري #الشيخ_ياسر_الدوسري #تلاوات_خاشعة #القرآن_الكريم</div>
-            <div class="actions">
-                <button class="btn btn-tiktok" onclick="shareToTikTok('card-4', 'videos/dosari_s23_a115_118.mp4', 'dosari_s23_a115_118.mp4', 'cap-4', this)">
-                    🎵 نشر على تيك توك + نسخ الوصف
-                </button>
-                <a class="btn btn-download" href="videos/dosari_s23_a115_118.mp4" download="dosari_s23_a115_118.mp4" onclick="markSelected('card-4')">
-                    ⬇️ حفظ
-                </a>
-                <button class="btn btn-copy" onclick="copyCaption('card-4', 'cap-4', this)">
-                    📋 نسخ
-                </button>
-            </div>
-        </div>
-        
-        <div class="card" id="card-5" data-reciter="qatami">
-            <div class="card-header">
-                <div>
-                    <div class="reciter-badge">🎙️ الشيخ ناصر القطامي</div>
-                    <div class="title">5. سُورَةُ الوَاقِعَةِ (88-96)</div>
-                </div>
-                <span class="badge">تلاوة خاشعة - خواتيم سورة الواقعة • 66.5ث</span>
-            </div>
-            <video controls playsinline preload="auto" src="videos/qatami_s56_a88_96.mp4" onplay="markSelected('card-5')"></video>
-            <div class="caption-box" id="cap-5">تلاوة خاشعة بصوت الشيخ ناصر القطامي 🤍
-📖 سُورَةُ الوَاقِعَةِ | الآيات (88 - 96)
+#قرآن #ناصر_القطامي #الشيخ_ناصر_القطامي #تلاوات_خاشعة #القرآن_الكريم</div></details>
+  <div class="btns">
+    <button class="share" data-act="share">انشر على تيك توك</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <a class="btn" href="videos/qatami_s41_a30_32.mp4?v=1798450296" download="qatami_s41_a30_32.mp4">حفظ الفيديو</a>
+    <button class="mark" data-act="mark">علّمه منشور</button>
+  </div>
+</article></div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const KEY = 'done-1798450296', LABEL = 'انشر على تيك توك';
+const cards = [...document.querySelectorAll('.card')], files = new Map();
+let done = new Set(), timer;
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch {}
 
-#قرآن #ناصر_القطامي #الشيخ_ناصر_القطامي #تلاوات_خاشعة #القرآن_الكريم</div>
-            <div class="actions">
-                <button class="btn btn-tiktok" onclick="shareToTikTok('card-5', 'videos/qatami_s56_a88_96.mp4', 'qatami_s56_a88_96.mp4', 'cap-5', this)">
-                    🎵 نشر على تيك توك + نسخ الوصف
-                </button>
-                <a class="btn btn-download" href="videos/qatami_s56_a88_96.mp4" download="qatami_s56_a88_96.mp4" onclick="markSelected('card-5')">
-                    ⬇️ حفظ
-                </a>
-                <button class="btn btn-copy" onclick="copyCaption('card-5', 'cap-5', this)">
-                    📋 نسخ
-                </button>
-            </div>
-        </div>
-        
+function paint() {
+  cards.forEach(c => {
+    const d = done.has(c.dataset.name), b = c.querySelector('.mark');
+    c.classList.toggle('done', d);
+    b.textContent = d ? '✓ منشور' : 'علّمه منشور';
+    b.setAttribute('aria-pressed', d);
+  });
+  const n = cards.filter(c => done.has(c.dataset.name)).length;
+  document.getElementById('count').textContent = n;
+  document.getElementById('seal').style.setProperty('--p', cards.length ? n / cards.length * 100 : 0);
+}
+function setDone(c, value) {
+  value ? done.add(c.dataset.name) : done.delete(c.dataset.name);
+  try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch {}
+  paint();
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const t = document.createElement('textarea');
+    t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+}
+async function share(card, btn) {
+  const text = card.querySelector('.cap').textContent, name = card.dataset.name;
+  copy(text);
+  try {
+    let file = files.get(name);
+    if (!file) {
+      btn.disabled = true;
+      btn.textContent = 'عم نجهّز الفيديو…';
+      const res = await fetch(card.dataset.url);
+      if (!res.ok) throw new Error(res.status);
+      file = new File([await res.blob()], name, { type: 'video/mp4' });
+      files.set(name, file);
+    }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text });
+      setDone(card, true);
+      toast('الوصف منسوخ، الصقه بتيك توك');
+    } else {
+      card.querySelector('a[download]').click();
+      toast('الوصف منسوخ والفيديو عم ينزل');
+    }
+    btn.textContent = LABEL;
+  } catch (err) {
+    if (err.name === 'NotAllowedError' && files.has(name)) {
+      btn.textContent = 'الفيديو جاهز، اضغط مرة ثانية';
+    } else {
+      btn.textContent = LABEL;
+      if (err.name !== 'AbortError') toast('ما زبطت المشاركة، جرّب زر الحفظ');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
 
-    <script>
-        function filterReciter(reciterId, btn) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            document.querySelectorAll('.card').forEach(card => {
-                if (reciterId === 'all' || card.dataset.reciter === reciterId) {
-                    card.classList.remove('hidden');
-                } else {
-                    card.classList.add('hidden');
-                }
-            });
-        }
-
-        function markSelected(cardId) {
-            document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
-            const card = document.getElementById(cardId);
-            if (card) card.classList.add('selected');
-        }
-
-        async function copyTextSafe(text) {
-            try {
-                await navigator.clipboard.writeText(text);
-            } catch (e) {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-            }
-        }
-
-        async function copyCaption(cardId, elemId, btn) {
-            markSelected(cardId);
-            const text = document.getElementById(elemId).innerText;
-            await copyTextSafe(text);
-            const orig = btn.innerText;
-            btn.innerText = '✅ تم النسخ';
-            setTimeout(() => btn.innerText = orig, 2000);
-        }
-
-        async function shareToTikTok(cardId, videoUrl, fileName, capId, btn) {
-            markSelected(cardId);
-            const orig = btn.innerText;
-            const captionText = document.getElementById(capId).innerText;
-            await copyTextSafe(captionText);
-
-            btn.innerText = '⏳ جاري تجهيز الفيديو...';
-            try {
-                const resp = await fetch(videoUrl);
-                const blob = await resp.blob();
-                const file = new File([blob], fileName, { type: 'video/mp4' });
-
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    await navigator.share({
-                        files: [file],
-                        title: 'تلاوة خاشعة',
-                        text: captionText
-                    });
-                    btn.innerText = '✅ تم النسخ والمشاركة';
-                    setTimeout(() => btn.innerText = orig, 2500);
-                    return;
-                }
-            } catch (err) {
-                if (err && err.name === 'AbortError') {
-                    btn.innerText = orig;
-                    return;
-                }
-            }
-
-            const a = document.createElement('a');
-            a.href = videoUrl;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            btn.innerText = '✅ تم نسخ الوصف وحفظ الفيديو';
-            setTimeout(() => btn.innerText = orig, 3000);
-        }
-    </script>
+document.getElementById('list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const card = btn.closest('.card'), act = btn.dataset.act;
+  if (act === 'share') share(card, btn);
+  if (act === 'mark') setDone(card, !done.has(card.dataset.name));
+  if (act === 'copy') copy(card.querySelector('.cap').textContent)
+    .then(ok => toast(ok ? 'تم نسخ الوصف' : 'ما انتسخ، انسخه يدوياً'));
+});
+document.querySelector('nav').addEventListener('click', e => {
+  const tab = e.target.closest('button');
+  if (!tab) return;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b === tab));
+  cards.forEach(c => {
+    c.hidden = tab.dataset.r !== 'all' && c.dataset.reciter !== tab.dataset.r;
+    if (c.hidden) c.querySelector('video').pause();
+  });
+});
+document.addEventListener('play', e => {
+  cards.forEach(c => {
+    const v = c.querySelector('video');
+    if (v !== e.target) v.pause();
+    c.classList.toggle('active', v === e.target);
+  });
+}, true);
+paint();
+</script>
 </body>
 </html>
