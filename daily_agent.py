@@ -434,10 +434,7 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
         _, _, _, alpha = src.split()
     else:
         gray = src.convert("L")
-        alpha = gray.point(lambda p: max(0, min(255, int((232 - p) * 255 / 145))))
-
-    white_layer = Image.new("RGBA", src.size, (255, 255, 255, 255))
-    white_layer.putalpha(alpha)
+        alpha = gray.point(lambda p: max(0, min(255, int((242 - p) * 255 / 115))))
 
     canvas_w, canvas_h = 1080, 1920
     safe_top = 290
@@ -480,11 +477,22 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
                 target_h = max(320, max_content_h - tafsir_block_h)
                 target_w = int(src.width * (target_h / src.height))
 
-    resized_text = white_layer.resize((target_w, target_h), Image.Resampling.LANCZOS)
+    # تكبير وشحذ حواف رسم المصحف لتظهر الحروف والتشكيل حادة كالخط المتجه (Vector-Sharp)
+    upscaled_alpha = alpha.resize((target_w, target_h), Image.Resampling.LANCZOS)
+    crisp_alpha = upscaled_alpha.point(
+        lambda a: 0 if a < 85 else (255 if a > 170 else int((a - 85) * 255 / 85))
+    )
 
-    shadow = Image.new("RGBA", resized_text.size, (0, 0, 0, 230))
-    shadow.putalpha(resized_text.split()[3])
-    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=4))
+    resized_text = Image.new("RGBA", (target_w, target_h), (255, 255, 255, 255))
+    resized_text.putalpha(crisp_alpha)
+
+    outline_alpha = crisp_alpha.filter(ImageFilter.MaxFilter(3)).point(lambda a: int(a * 0.82))
+    outline_layer = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 255))
+    outline_layer.putalpha(outline_alpha)
+
+    shadow = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 225))
+    shadow.putalpha(crisp_alpha)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=3))
 
     total_block_h = target_h + tafsir_block_h
     start_y = safe_top + max(0, (max_content_h - total_block_h) // 2)
@@ -502,7 +510,8 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
         draw.text((wm_x, wm_y), wm_text, font=wm_font, fill=(255, 255, 255, 175))
 
     x = (canvas_w - target_w) // 2
-    canvas.paste(shadow, (x + 3, start_y + 4), shadow)
+    canvas.paste(shadow, (x + 2, start_y + 4), shadow)
+    canvas.paste(outline_layer, (x, start_y), outline_layer)
     canvas.paste(resized_text, (x, start_y), resized_text)
 
     if tafsir_lines:
@@ -513,8 +522,13 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
             bbox = draw.textbbox((0, 0), line, **kwargs)
             line_w = bbox[2] - bbox[0]
             lx = (canvas_w - line_w) // 2
-            draw.text((lx + 2, curr_y + 3), line, fill=(0, 0, 0, 235), **kwargs)
-            draw.text((lx, curr_y), line, fill=(242, 244, 248, 240), **kwargs)
+            draw.text(
+                (lx, curr_y), line,
+                fill=(255, 255, 255, 255),
+                stroke_width=2,
+                stroke_fill=(0, 0, 0, 210),
+                **kwargs
+            )
             curr_y += line_height
 
     overlay_path = os.path.join(WORK_DIR, f"overlay_{index}.png")
@@ -708,7 +722,6 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
                 hits = resp.json().get("hits", [])
 
             random.shuffle(hits)
-            # تفضيل المقاطع العمودية أولاً مع تنويع المصوّرين
             ordered_hits = sorted(
                 hits,
                 key=lambda h: 0 if get_valid_video_url(h.get("videos", {}))[2] > get_valid_video_url(h.get("videos", {}))[1] else 1
@@ -821,7 +834,6 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
     cmd.extend(["-i", merged_audio])
 
     filter_parts = []
-    # 1. تجهيز كل مشهد طبيعي بتبطيء هادئ ومقاس موحد
     for i in range(num_bg):
         filter_parts.append(
             f"[{i}:v]setpts={BG_SLOW_FACTOR:.2f}*PTS,fps=30,"
@@ -829,7 +841,6 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
             f"setsar=1,format=yuv420p[bg_raw_{i}]"
         )
 
-    # 2. دمج المشاهد المتتالية بانتقال تلاشي ناعم (Crossfade)
     cur_bg = "bg_raw_0"
     cur_dur = bg_clips[0]["slow_dur"]
     for i in range(1, num_bg):
@@ -845,7 +856,6 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
         f"[{cur_bg}]tpad=stop_mode=clone:stop_duration=6,eq=brightness=-0.24:saturation=1.08[bg]"
     )
 
-    # 3. تركيب لوحات الآيات والتفسير فوق الخلفية المتحركة
     last_v = "bg"
     for idx, (start_t, end_t) in enumerate(timings):
         next_v = f"v{idx}"
@@ -858,7 +868,6 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
 
     filter_parts.append(f"[{last_v}]fade=t=out:st={fade_start:.2f}:d=1.0[vout]")
 
-    # 4. معالجة الصوت وتوحيد مستواه
     audio_input_idx = num_bg + len(ayahs_data)
     filter_parts.append(
         f"[{audio_input_idx}:a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.2f}:d=0.85[aout]"
@@ -870,7 +879,7 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
         "-map", "[aout]",
         "-t", f"{total_video_dur:.2f}",
         "-r", "30",
-        "-c:v", "libx264", "-crf", "23", "-maxrate", "2800k", "-bufsize", "5600k",
+        "-c:v", "libx264", "-crf", "19", "-maxrate", "5500k", "-bufsize", "11000k",
         "-preset", "veryfast", "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
         "-c:a", "aac", "-ar", "44100", "-b:a", "192k",
@@ -939,7 +948,6 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
     if not reciter_profiles:
         raise RuntimeError(f"مصدر الصوت غير متاح حالياً للقارئ: {target_reciter}")
 
-    # 1. البحث أولاً في روائع القارئ المحدد
     reciter_gems = [
         g for g in CURATED_GEMS
         if g[3] in reciter_profiles
@@ -960,7 +968,6 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
                 ayahs_data, profile_key, history, label=label
             )
 
-    # 2. الانتقال للتوليد التلقائي السريع (بحد أقصى 25 محاولة ذكية)
     random.shuffle(reciter_profiles)
     all_surahs = list(surahs_list)
     random.shuffle(all_surahs)
