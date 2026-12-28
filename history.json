@@ -512,7 +512,11 @@
     "qatami:90:17",
     "qatami:90:18",
     "qatami:90:19",
-    "qatami:90:20"
+    "qatami:90:20",
+    "minshawi_mujawwad:53:52",
+    "minshawi_mujawwad:53:53",
+    "minshawi_mujawwad:53:54",
+    "minshawi_mujawwad:53:55"
   ],
   "used_video_ids": [
     286272,
@@ -669,6 +673,9 @@
     198282,
     218508,
     385593,
-    267101
+    267101,
+    163325,
+    197166,
+    18660
   ]
 }
