@@ -2,8 +2,11 @@ import os
 import sys
 import json
 import html
+import time
 import shutil
+import subprocess
 from datetime import datetime
+from urllib.parse import quote
 from PIL import Image, ImageDraw
 import daily_agent
 
@@ -14,266 +17,263 @@ except Exception:
 
 DOCS_DIR = "docs"
 VIDEOS_WEB_DIR = os.path.join(DOCS_DIR, "videos")
+SHORT_NAMES = {"minshawi": "المنشاوي", "abdulbasit": "عبد الباسط", "husary": "الحصري",
+               "dosari": "الدوسري", "qatami": "القطامي"}
 
 
 def build_pwa_assets():
     os.makedirs(DOCS_DIR, exist_ok=True)
-    icon_path = os.path.join(DOCS_DIR, "icon.png")
-
-    size = 512
-    img = Image.new("RGBA", (size, size), (15, 23, 42, 255))
+    size, ink, gold = 512, (7, 19, 31, 255), (224, 184, 102, 255)
+    img = Image.new("RGBA", (size, size), ink)
     draw = ImageDraw.Draw(img)
-
-    draw.rounded_rectangle([24, 24, size - 24, size - 24], radius=110, fill=(16, 185, 129, 255))
-    draw.rounded_rectangle([42, 42, size - 42, size - 42], radius=95, fill=(15, 23, 42, 255))
-
+    draw.rounded_rectangle([24, 24, size - 24, size - 24], radius=110, fill=gold)
+    draw.rounded_rectangle([38, 38, size - 38, size - 38], radius=98, fill=ink)
     cx, cy = size // 2, size // 2 - 15
-    draw.ellipse([cx - 125, cy - 125, cx + 125, cy + 125], fill=(245, 158, 11, 255))
-    draw.ellipse([cx - 88, cy - 142, cx + 142, cy + 88], fill=(15, 23, 42, 255))
-    draw.polygon([(cx + 68, cy - 45), (cx + 80, cy - 18), (cx + 108, cy - 18), (cx + 85, cy), (cx + 94, cy + 28), (cx + 68, cy + 12), (cx + 42, cy + 28), (cx + 51, cy), (cx + 28, cy - 18), (cx + 56, cy - 18)], fill=(245, 158, 11, 255))
-
-    img.save(icon_path)
+    draw.ellipse([cx - 125, cy - 125, cx + 125, cy + 125], fill=gold)
+    draw.ellipse([cx - 88, cy - 142, cx + 142, cy + 88], fill=ink)
+    points = [(68, -45), (80, -18), (108, -18), (85, 0), (94, 28), (68, 12), (42, 28), (51, 0), (28, -18), (56, -18)]
+    draw.polygon([(cx + x, cy + y) for x, y in points], fill=gold)
+    img.save(os.path.join(DOCS_DIR, "icon.png"))
 
     manifest = {
-        "name": "روائع التلاوات الخاشعة",
-        "short_name": "تلاوات خاشعة",
-        "start_url": "./",
-        "display": "standalone",
-        "background_color": "#0f172a",
-        "theme_color": "#0f172a",
-        "orientation": "portrait",
-        "icons": [
-            {
-                "src": "icon.png",
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "any maskable"
-            }
-        ]
+        "name": "روائع التلاوات الخاشعة", "short_name": "تلاوات خاشعة",
+        "start_url": "./", "display": "standalone", "orientation": "portrait",
+        "background_color": "#07131f", "theme_color": "#07131f",
+        "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
     }
     with open(os.path.join(DOCS_DIR, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
 
 
-def generate_html(batch_items):
-    today_str = datetime.now().strftime("%Y-%m-%d")
-    cards_html = []
+def prepare_video(src):
+    """ينسخ الفيديو بصيغة تبدأ التشغيل بسرعة، ويولّد صورة غلاف. يرجع اسم الغلاف أو None."""
+    name = os.path.basename(src)
+    dst = os.path.join(VIDEOS_WEB_DIR, name)
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        shutil.copy2(src, dst)
+        return None
+    base = [ffmpeg, "-y", "-loglevel", "error"]
+    if subprocess.run(base + ["-i", src, "-c", "copy", "-movflags", "+faststart", dst]).returncode != 0:
+        shutil.copy2(src, dst)
+    poster = os.path.splitext(name)[0] + ".jpg"
+    poster_path = os.path.join(VIDEOS_WEB_DIR, poster)
+    subprocess.run(base + ["-ss", "1", "-i", dst, "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "4", poster_path])
+    return poster if os.path.exists(poster_path) else None
 
-    for idx, item in enumerate(batch_items, start=1):
-        video_filename = os.path.basename(item["file_path"])
-        rel_video_path = f"videos/{video_filename}"
-        reciter_id = html.escape(item.get("reciter_id", "minshawi"))
-        reciter_name = html.escape(item.get("reciter_name", "الشيخ محمد صديق المنشاوي"))
-        surah = html.escape(item["surah_name"])
-        ayah_range = html.escape(item["ayah_range"])
-        style = html.escape(item["style"])
-        duration = item["duration"]
-        caption_escaped = html.escape(item["caption"])
 
-        cards_html.append(f"""
-        <div class="card" id="card-{idx}" data-reciter="{reciter_id}">
-            <div class="card-header">
-                <div>
-                    <div class="reciter-badge">🎙️ {reciter_name}</div>
-                    <div class="title">{idx}. {surah} ({ayah_range})</div>
-                </div>
-                <span class="badge">{style} • {duration}ث</span>
-            </div>
-            <video controls playsinline preload="auto" src="{rel_video_path}" onplay="markSelected('card-{idx}')"></video>
-            <div class="caption-box" id="cap-{idx}">{caption_escaped}</div>
-            <div class="actions">
-                <button class="btn btn-tiktok" onclick="shareToTikTok('card-{idx}', '{rel_video_path}', '{video_filename}', 'cap-{idx}', this)">
-                    🎵 نشر على تيك توك + نسخ الوصف
-                </button>
-                <a class="btn btn-download" href="{rel_video_path}" download="{video_filename}" onclick="markSelected('card-{idx}')">
-                    ⬇️ حفظ
-                </a>
-                <button class="btn btn-copy" onclick="copyCaption('card-{idx}', 'cap-{idx}', this)">
-                    📋 نسخ
-                </button>
-            </div>
-        </div>
-        """)
-
-    page = f"""<!DOCTYPE html>
+PAGE = """<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="تلاوات خاشعة">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon.png">
-    <title>روائع التلاوات الخاشعة - {today_str}</title>
-    <style>
-        * {{ box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }}
-        body {{
-            margin: 0; padding: 14px; background: #0f172a; color: #f8fafc;
-            max-width: 540px; margin-inline: auto; padding-bottom: 40px;
-        }}
-        header {{
-            text-align: center; padding: 12px 0 10px;
-        }}
-        header h1 {{ margin: 0; font-size: 1.25rem; color: #38bdf8; }}
-        header p {{ margin: 5px 0 0; font-size: 0.85rem; color: #94a3b8; }}
-        .tabs {{
-            display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 14px;
-            scrollbar-width: none; position: sticky; top: 0; background: #0f172a; z-index: 10;
-        }}
-        .tabs::-webkit-scrollbar {{ display: none; }}
-        .tab-btn {{
-            flex: 0 0 auto; padding: 8px 14px; border-radius: 20px;
-            border: 1px solid #334155; background: #1e293b; color: #cbd5e1;
-            font-size: 0.83rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
-        }}
-        .tab-btn.active {{
-            background: #10b981; color: #052e16; border-color: #10b981;
-        }}
-        .card {{
-            background: #1e293b; border-radius: 16px; padding: 14px; margin-bottom: 18px;
-            box-shadow: 0 6px 18px rgba(0,0,0,0.35); border: 2px solid #334155;
-            transition: all 0.25s ease;
-        }}
-        .card.hidden {{ display: none; }}
-        .card.selected {{
-            border-color: #10b981;
-            background: #162a2d;
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25), 0 8px 22px rgba(0,0,0,0.45);
-        }}
-        .card-header {{
-            display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px;
-        }}
-        .reciter-badge {{
-            font-size: 0.82rem; font-weight: 700; color: #fbbf24; margin-bottom: 3px;
-        }}
-        .title {{ font-weight: 700; font-size: 1.02rem; color: #f1f5f9; }}
-        .badge {{
-            background: #0284c7; color: #fff; font-size: 0.72rem;
-            padding: 4px 9px; border-radius: 20px; font-weight: 600; white-space: nowrap;
-        }}
-        video {{
-            width: 100%; border-radius: 12px; background: #000;
-            max-height: 440px; display: block;
-        }}
-        .caption-box {{
-            background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-            padding: 10px; margin: 10px 0; font-size: 0.86rem; line-height: 1.5;
-            white-space: pre-wrap; color: #cbd5e1;
-        }}
-        .actions {{ display: flex; gap: 8px; flex-wrap: wrap; }}
-        .btn {{
-            flex: 1 1 auto; text-align: center; padding: 11px 10px; border-radius: 10px;
-            font-weight: 700; font-size: 0.88rem; text-decoration: none;
-            border: none; cursor: pointer; display: inline-flex; align-items: center;
-            justify-content: center; gap: 5px;
-        }}
-        .btn-tiktok {{ flex: 1 1 100%; background: #10b981; color: #052e16; font-size: 0.95rem; }}
-        .btn-download {{ background: #3b82f6; color: #fff; }}
-        .btn-copy {{ background: #475569; color: #f8fafc; }}
-        .btn:active {{ transform: scale(0.98); }}
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07131f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="تلاوات خاشعة">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap">
+<title>روائع التلاوات الخاشعة - __DATE__</title>
+<style>
+:root{color-scheme:dark;--ink:#07131f;--panel:#0d2032;--line:rgba(224,184,102,.22);--gold:#e0b866;--text:#f4eee0;--muted:#a3b4c6;--teal:#3cc9a9;
+--star:polygon(50% 0,65% 15%,85% 15%,85% 35%,100% 50%,85% 65%,85% 85%,65% 85%,50% 100%,35% 85%,15% 85%,15% 65%,0 50%,15% 35%,15% 15%,35% 15%)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Cairo,system-ui,sans-serif;background:radial-gradient(90% 420px at 50% 0,#163b5c,transparent) no-repeat,var(--ink)}
+main{max-width:1080px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:12px}
+h1{margin:0;font:700 clamp(1.8rem,8vw,3rem)/1.5 'Aref Ruqaa',serif;color:var(--gold)}
+header p{margin:0;color:var(--muted);font-size:.85rem}
+.seal{--p:0;flex:none;width:92px;aspect-ratio:1;display:grid;place-items:center;clip-path:var(--star);background:conic-gradient(var(--teal) calc(var(--p)*1%),var(--gold) 0)}
+.seal span{width:84%;aspect-ratio:1;display:grid;place-content:center;text-align:center;line-height:1.1;clip-path:var(--star);background:var(--ink)}
+.seal b{font-size:1.5rem}.seal small{font-size:.7rem;color:var(--muted)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin-bottom:12px;background:var(--ink);scrollbar-width:none}
+.list{display:grid;gap:20px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.card{padding:12px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+.card.active{border-color:var(--gold)}
+.card.done{border-color:var(--teal)}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.num{flex:none;width:44px;aspect-ratio:1;display:grid;place-items:center;clip-path:var(--star);background:var(--gold);color:var(--ink);font-weight:700}
+h2{margin:0;font:700 1.4rem/1.5 'Aref Ruqaa',serif}
+.meta{display:flex;flex-wrap:wrap;column-gap:12px;font-size:.78rem;color:var(--muted)}
+video{display:block;width:100%;aspect-ratio:9/16;max-height:68vh;object-fit:contain;background:#000;border-radius:12px}
+summary{cursor:pointer;padding:11px 4px;font-size:.85rem;color:var(--muted)}
+.cap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.7;padding:0 4px 12px}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button,.btn{display:flex;align-items:center;justify-content:center;min-height:46px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:700 .82rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--gold)}
+button:active,.btn:active{transform:scale(.98)}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.share{grid-column:1/-1;min-height:54px;font-size:1rem;background:var(--gold);color:var(--ink)}
+nav button{flex:none;min-height:44px;padding-inline:16px;border-radius:99px}
+nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.done .mark{background:var(--teal);color:var(--ink)}
+#toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:12px 16px;border-radius:12px;background:var(--text);color:var(--ink);text-align:center;font-weight:700;opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-    <header>
-        <h1>🌙 روائع التلاوات الخاشعة</h1>
-        <p>دفعة اليوم: {today_str} ({len(batch_items)} قراء مميزين)</p>
-    </header>
+<main>
+<header>
+  <div><h1>روائع التلاوات الخاشعة</h1><p>دفعة __DATE__</p></div>
+  <div class="seal" id="seal" role="status" aria-label="عدد المقاطع المنشورة"><span><b id="count">0</b><small>من __COUNT__</small></span></div>
+</header>
+<nav aria-label="تصفية حسب القارئ">__TABS__</nav>
+<div class="list" id="list">__CARDS__</div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const KEY = 'done-__VER__', LABEL = 'انشر على تيك توك';
+const cards = [...document.querySelectorAll('.card')], files = new Map();
+let done = new Set(), timer;
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch {}
 
-    <div class="tabs">
-        <button class="tab-btn active" onclick="filterReciter('all', this)">الكل ({len(batch_items)})</button>
-        <button class="tab-btn" onclick="filterReciter('minshawi', this)">المنشاوي</button>
-        <button class="tab-btn" onclick="filterReciter('abdulbasit', this)">عبد الباسط</button>
-        <button class="tab-btn" onclick="filterReciter('husary', this)">الحصري</button>
-        <button class="tab-btn" onclick="filterReciter('dosari', this)">الدوسري</button>
-        <button class="tab-btn" onclick="filterReciter('qatami', this)">القطامي</button>
-    </div>
+function paint() {
+  cards.forEach(c => {
+    const d = done.has(c.dataset.name), b = c.querySelector('.mark');
+    c.classList.toggle('done', d);
+    b.textContent = d ? '✓ منشور' : 'علّمه منشور';
+    b.setAttribute('aria-pressed', d);
+  });
+  const n = cards.filter(c => done.has(c.dataset.name)).length;
+  document.getElementById('count').textContent = n;
+  document.getElementById('seal').style.setProperty('--p', cards.length ? n / cards.length * 100 : 0);
+}
+function setDone(c, value) {
+  value ? done.add(c.dataset.name) : done.delete(c.dataset.name);
+  try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch {}
+  paint();
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const t = document.createElement('textarea');
+    t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+}
+async function share(card, btn) {
+  const text = card.querySelector('.cap').textContent, name = card.dataset.name;
+  copy(text);
+  try {
+    let file = files.get(name);
+    if (!file) {
+      btn.disabled = true;
+      btn.textContent = 'عم نجهّز الفيديو…';
+      const res = await fetch(card.dataset.url);
+      if (!res.ok) throw new Error(res.status);
+      file = new File([await res.blob()], name, { type: 'video/mp4' });
+      files.set(name, file);
+    }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text });
+      setDone(card, true);
+      toast('الوصف منسوخ، الصقه بتيك توك');
+    } else {
+      card.querySelector('a[download]').click();
+      toast('الوصف منسوخ والفيديو عم ينزل');
+    }
+    btn.textContent = LABEL;
+  } catch (err) {
+    if (err.name === 'NotAllowedError' && files.has(name)) {
+      btn.textContent = 'الفيديو جاهز، اضغط مرة ثانية';
+    } else {
+      btn.textContent = LABEL;
+      if (err.name !== 'AbortError') toast('ما زبطت المشاركة، جرّب زر الحفظ');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
 
-    {''.join(cards_html)}
-
-    <script>
-        function filterReciter(reciterId, btn) {{
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            document.querySelectorAll('.card').forEach(card => {{
-                if (reciterId === 'all' || card.dataset.reciter === reciterId) {{
-                    card.classList.remove('hidden');
-                }} else {{
-                    card.classList.add('hidden');
-                }}
-            }});
-        }}
-
-        function markSelected(cardId) {{
-            document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
-            const card = document.getElementById(cardId);
-            if (card) card.classList.add('selected');
-        }}
-
-        async function copyTextSafe(text) {{
-            try {{
-                await navigator.clipboard.writeText(text);
-            }} catch (e) {{
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-            }}
-        }}
-
-        async function copyCaption(cardId, elemId, btn) {{
-            markSelected(cardId);
-            const text = document.getElementById(elemId).innerText;
-            await copyTextSafe(text);
-            const orig = btn.innerText;
-            btn.innerText = '✅ تم النسخ';
-            setTimeout(() => btn.innerText = orig, 2000);
-        }}
-
-        async function shareToTikTok(cardId, videoUrl, fileName, capId, btn) {{
-            markSelected(cardId);
-            const orig = btn.innerText;
-            const captionText = document.getElementById(capId).innerText;
-            await copyTextSafe(captionText);
-
-            btn.innerText = '⏳ جاري تجهيز الفيديو...';
-            try {{
-                const resp = await fetch(videoUrl);
-                const blob = await resp.blob();
-                const file = new File([blob], fileName, {{ type: 'video/mp4' }});
-
-                if (navigator.canShare && navigator.canShare({{ files: [file] }})) {{
-                    await navigator.share({{
-                        files: [file],
-                        title: 'تلاوة خاشعة',
-                        text: captionText
-                    }});
-                    btn.innerText = '✅ تم النسخ والمشاركة';
-                    setTimeout(() => btn.innerText = orig, 2500);
-                    return;
-                }}
-            }} catch (err) {{
-                if (err && err.name === 'AbortError') {{
-                    btn.innerText = orig;
-                    return;
-                }}
-            }}
-
-            const a = document.createElement('a');
-            a.href = videoUrl;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            btn.innerText = '✅ تم نسخ الوصف وحفظ الفيديو';
-            setTimeout(() => btn.innerText = orig, 3000);
-        }}
-    </script>
+document.getElementById('list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const card = btn.closest('.card'), act = btn.dataset.act;
+  if (act === 'share') share(card, btn);
+  if (act === 'mark') setDone(card, !done.has(card.dataset.name));
+  if (act === 'copy') copy(card.querySelector('.cap').textContent)
+    .then(ok => toast(ok ? 'تم نسخ الوصف' : 'ما انتسخ، انسخه يدوياً'));
+});
+document.querySelector('nav').addEventListener('click', e => {
+  const tab = e.target.closest('button');
+  if (!tab) return;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b === tab));
+  cards.forEach(c => {
+    c.hidden = tab.dataset.r !== 'all' && c.dataset.reciter !== tab.dataset.r;
+    if (c.hidden) c.querySelector('video').pause();
+  });
+});
+document.addEventListener('play', e => {
+  cards.forEach(c => {
+    const v = c.querySelector('video');
+    if (v !== e.target) v.pause();
+    c.classList.toggle('active', v === e.target);
+  });
+}, true);
+paint();
+</script>
 </body>
 </html>"""
+
+
+def generate_html(batch_items):
+    version = str(int(time.time()))
+    cards, reciters = [], {}
+
+    for idx, item in enumerate(batch_items, start=1):
+        name = os.path.basename(item["file_path"])
+        url = f"videos/{quote(name)}?v={version}"
+        rid = item.get("reciter_id", "minshawi")
+        reciter = item.get("reciter_name", "الشيخ محمد صديق المنشاوي")
+        reciters.setdefault(rid, [SHORT_NAMES.get(rid, reciter), 0])[1] += 1
+
+        if item.get("poster"):
+            video = f'src="{url}" poster="videos/{quote(item["poster"])}?v={version}" preload="none"'
+        else:
+            video = f'src="{url}#t=0.5" preload="metadata"'
+
+        cards.append(f"""
+<article class="card" data-reciter="{html.escape(rid)}" data-name="{html.escape(name)}" data-url="{url}">
+  <div class="head">
+    <span class="num">{idx}</span>
+    <div>
+      <h2>{html.escape(item["surah_name"])}</h2>
+      <div class="meta"><span>{html.escape(reciter)}</span><span>{html.escape(item["ayah_range"])}</span><span>{html.escape(item["style"])}</span><span>{item["duration"]} ث</span></div>
+    </div>
+  </div>
+  <video controls playsinline {video}></video>
+  <details><summary>وصف المنشور</summary><div class="cap">{html.escape(item["caption"])}</div></details>
+  <div class="btns">
+    <button class="share" data-act="share">انشر على تيك توك</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <a class="btn" href="{url}" download="{html.escape(name)}">حفظ الفيديو</a>
+    <button class="mark" data-act="mark">علّمه منشور</button>
+  </div>
+</article>""")
+
+    tabs = f'<button data-r="all" aria-pressed="true">الكل ({len(batch_items)})</button>'
+    tabs += "".join(
+        f'<button data-r="{html.escape(rid)}" aria-pressed="false">{html.escape(label)} ({count})</button>'
+        for rid, (label, count) in reciters.items()
+    )
+
+    page = (PAGE.replace("__DATE__", datetime.now().strftime("%Y-%m-%d"))
+                .replace("__COUNT__", str(len(batch_items)))
+                .replace("__VER__", version)
+                .replace("__TABS__", tabs)
+                .replace("__CARDS__", "".join(cards) or "<p>ما في مقاطع اليوم، شغّل السكربت مرة ثانية.</p>"))
 
     os.makedirs(DOCS_DIR, exist_ok=True)
     with open(os.path.join(DOCS_DIR, "index.html"), "w", encoding="utf-8") as f:
@@ -289,14 +289,11 @@ def main():
     with open(daily_agent.BATCH_FILE, "r", encoding="utf-8") as f:
         batch = json.load(f)
 
-    if os.path.exists(VIDEOS_WEB_DIR):
-        shutil.rmtree(VIDEOS_WEB_DIR)
+    shutil.rmtree(VIDEOS_WEB_DIR, ignore_errors=True)
     os.makedirs(VIDEOS_WEB_DIR, exist_ok=True)
 
     for item in batch:
-        src = item["file_path"]
-        dst = os.path.join(VIDEOS_WEB_DIR, os.path.basename(src))
-        shutil.copy2(src, dst)
+        item["poster"] = prepare_video(item["file_path"])
 
     build_pwa_assets()
     generate_html(batch)
