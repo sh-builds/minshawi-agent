@@ -14,6 +14,10 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 
 DAILY_LIMIT = 5
+MIN_VIDEO_SEC = 20.0
+MAX_VIDEO_SEC = 50.0
+PAD_SEC = 1.2
+
 WATERMARK_TEXT = "@MMINSHAWII"
 WORK_DIR = "temp_build"
 OUTPUT_DIR = "daily_videos"
@@ -25,45 +29,60 @@ RECITERS = {
     "mujawwad": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps"
 }
 
-# مقاطع منتقاة مكتملة المعنى بدايةً ونهايةً
+# نقاط بداية منتقاة (سورة، أول آية، الأسلوب، التصنيف، العنوان)
+# الكود سيجمع الآيات المتتالية الكاملة تلقائياً بحيث تكون المدة النهائية بين 20 و 50 ثانية
 MINSHAWI_GEMS = [
     # النهاوند
-    (31, 12, 15, "mujawwad", "nahawand", "مقام النهاوند - وصايا لقمان"),
-    (12, 83, 86, "mujawwad", "nahawand", "مقام النهاوند - إنما أشكو بثي وحزني إلى الله"),
-    (59, 21, 24, "mujawwad", "nahawand", "مقام النهاوند - لو أنزلنا هذا القرآن على جبل"),
-    (40, 41, 44, "mujawwad", "nahawand", "مقام النهاوند - وأفوض أمري إلى الله"),
-    (55, 1, 13, "mujawwad", "nahawand", "مقام النهاوند - سورة الرحمن"),
-    (17, 78, 82, "mujawwad", "nahawand", "مقام النهاوند - أقم الصلاة لدلوك الشمس"),
-    (89, 24, 30, "mujawwad", "nahawand", "مقام النهاوند - يا أيتها النفس المطمئنة"),
-    (3, 190, 194, "mujawwad", "nahawand", "مقام النهاوند - إن في خلق السماوات والأرض"),
-    (24, 35, 36, "mujawwad", "nahawand", "مقام النهاوند - الله نور السماوات والأرض"),
-    (2, 285, 286, "mujawwad", "nahawand", "مقام النهاوند - خواتيم سورة البقرة"),
-    (95, 1, 8, "mujawwad", "nahawand", "مقام النهاوند - سورة التين كاملة"),
-    (97, 1, 5, "mujawwad", "nahawand", "مقام النهاوند - سورة القدر كاملة"),
+    (31, 12, "mujawwad", "nahawand", "مقام النهاوند - وصايا لقمان"),
+    (31, 16, "mujawwad", "nahawand", "مقام النهاوند - يا بني إنها إن تك مثقال حبة"),
+    (12, 83, "mujawwad", "nahawand", "مقام النهاوند - إنما أشكو بثي وحزني إلى الله"),
+    (12, 86, "mujawwad", "nahawand", "مقام النهاوند - ولا تيأسوا من روح الله"),
+    (59, 21, "mujawwad", "nahawand", "مقام النهاوند - لو أنزلنا هذا القرآن على جبل"),
+    (59, 22, "mujawwad", "nahawand", "مقام النهاوند - هو الله الذي لا إله إلا هو"),
+    (40, 41, "mujawwad", "nahawand", "مقام النهاوند - وأفوض أمري إلى الله"),
+    (55, 1,  "mujawwad", "nahawand", "مقام النهاوند - سورة الرحمن"),
+    (17, 78, "mujawwad", "nahawand", "مقام النهاوند - أقم الصلاة لدلوك الشمس"),
+    (89, 24, "mujawwad", "nahawand", "مقام النهاوند - يا أيتها النفس المطمئنة"),
+    (2, 285, "mujawwad", "nahawand", "مقام النهاوند - خواتيم سورة البقرة"),
+    (95, 1,  "mujawwad", "nahawand", "مقام النهاوند - سورة التين"),
+    (97, 1,  "mujawwad", "nahawand", "مقام النهاوند - سورة القدر"),
+    (103, 1, "mujawwad", "nahawand", "مقام النهاوند - سورة العصر"),
+    (108, 1, "mujawwad", "nahawand", "مقام النهاوند - سورة الكوثر"),
+    (112, 1, "mujawwad", "nahawand", "مقام النهاوند - سورة الإخلاص"),
     # الحجاز والبياتي والصبا
-    (21, 83, 88, "mujawwad", "maqamat_mix", "مقام الحجاز والصبا - دعاء أيوب ويونس"),
-    (20, 1, 8,   "mujawwad", "maqamat_mix", "مقام البياتي - طه ما أنزلنا عليك القرآن لتشقى"),
-    (39, 53, 55, "mujawwad", "maqamat_mix", "مقام الحجاز - قل يا عبادي الذين أسرفوا"),
-    (18, 107, 110, "mujawwad", "maqamat_mix", "مقام البياتي - خواتيم سورة الكهف"),
-    (19, 1, 9,   "mujawwad", "maqamat_mix", "مقام الصبا - ذكر رحمت ربك عبده زكريا"),
-    (23, 1, 11,  "mujawwad", "maqamat_mix", "مقام الحجاز - قد أفلح المؤمنون"),
-    (93, 1, 11,  "mujawwad", "maqamat_mix", "مقام البياتي - سورة الضحى كاملة"),
-    (94, 1, 8,   "mujawwad", "maqamat_mix", "مقام البياتي - سورة الشرح كاملة"),
-    (1, 1, 7,    "mujawwad", "maqamat_mix", "مقام البياتي - سورة الفاتحة كاملة"),
-    (2, 255, 257, "mujawwad", "maqamat_mix", "مقام الحجاز - آية الكرسي"),
-    (14, 35, 41, "mujawwad", "maqamat_mix", "مقام الصبا - دعاء إبراهيم عليه السلام"),
-    (39, 73, 75, "mujawwad", "maqamat_mix", "مقام الحجاز - وسيق الذين اتقوا ربهم إلى الجنة"),
+    (21, 83, "mujawwad", "maqamat_mix", "مقام الحجاز - دعاء أيوب عليه السلام"),
+    (21, 87, "mujawwad", "maqamat_mix", "مقام الصبا - دعاء يونس عليه السلام"),
+    (20, 1,  "mujawwad", "maqamat_mix", "مقام البياتي - طه ما أنزلنا عليك القرآن لتشقى"),
+    (39, 53, "mujawwad", "maqamat_mix", "مقام الحجاز - قل يا عبادي الذين أسرفوا"),
+    (18, 107,"mujawwad", "maqamat_mix", "مقام البياتي - خواتيم سورة الكهف"),
+    (19, 1,  "mujawwad", "maqamat_mix", "مقام الصبا - ذكر رحمت ربك عبده زكريا"),
+    (23, 1,  "mujawwad", "maqamat_mix", "مقام الحجاز - قد أفلح المؤمنون"),
+    (93, 1,  "mujawwad", "maqamat_mix", "مقام البياتي - سورة الضحى"),
+    (94, 1,  "mujawwad", "maqamat_mix", "مقام البياتي - سورة الشرح"),
+    (1, 1,   "mujawwad", "maqamat_mix", "مقام البياتي - سورة الفاتحة"),
+    (39, 73, "mujawwad", "maqamat_mix", "مقام الحجاز - وسيق الذين اتقوا ربهم إلى الجنة"),
+    (105, 1, "mujawwad", "maqamat_mix", "مقام البياتي - سورة الفيل"),
+    (106, 1, "mujawwad", "maqamat_mix", "مقام البياتي - سورة قريش"),
+    (110, 1, "mujawwad", "maqamat_mix", "مقام الحجاز - سورة النصر"),
+    (113, 1, "mujawwad", "maqamat_mix", "مقام البياتي - سورة الفلق"),
+    (114, 1, "mujawwad", "maqamat_mix", "مقام البياتي - سورة الناس"),
     # المرتل الخاشع
-    (25, 63, 68, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - وعباد الرحمن"),
-    (26, 78, 85, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - الذي خلقني فهو يهدين"),
-    (50, 16, 22, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - ونحن أقرب إليه من حبل الوريد"),
-    (56, 88, 96, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - خواتيم الواقعة"),
-    (33, 41, 44, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - هو الذي يصلي عليكم وملائكته"),
-    (67, 1, 5,   "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - تبارك الذي بيده الملك"),
-    (87, 1, 19,  "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الأعلى كاملة"),
-    (91, 1, 15,  "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الشمس كاملة"),
-    (99, 1, 8,   "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الزلزلة كاملة"),
-    (112, 1, 4,  "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الإخلاص كاملة"),
+    (25, 63, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - وعباد الرحمن"),
+    (26, 78, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - الذي خلقني فهو يهدين"),
+    (50, 16, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - ونحن أقرب إليه من حبل الوريد"),
+    (56, 88, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - خواتيم الواقعة"),
+    (33, 41, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - هو الذي يصلي عليكم وملائكته"),
+    (67, 1,  "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - تبارك الذي بيده الملك"),
+    (2, 255, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - آية الكرسي"),
+    (87, 1,  "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الأعلى"),
+    (91, 1,  "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الشمس"),
+    (99, 1,  "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الزلزلة"),
+    (100, 1, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة العاديات"),
+    (101, 1, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة القارعة"),
+    (102, 1, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة التكاثر"),
+    (104, 1, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الهمزة"),
+    (107, 1, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الماعون"),
+    (112, 1, "murattal", "murattal_khashia", "تلاوة مرتلة خاشعة - سورة الإخلاص"),
 ]
 
 BG_QUERIES = [
@@ -275,37 +294,76 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
     return overlay_path
 
 
-def fetch_ayah_data(surah, ayah, index, style="murattal"):
-    img_url = f"https://everyayah.com/data/images_png/{surah}_{ayah}.png"
-    raw_img_path = os.path.join(WORK_DIR, f"raw_{surah}_{ayah}.png")
-    img_resp = requests.get(img_url, timeout=20)
-    img_resp.raise_for_status()
-    with open(raw_img_path, "wb") as f:
-        f.write(img_resp.content)
-
-    tafsir_text = fetch_tafsir(surah, ayah)
-    overlay_path = prepare_mushaf_overlay(raw_img_path, index, tafsir_text=tafsir_text)
-
+def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, style, used_set):
+    """يحمّل الصوتيات فقط أولاً ويختار آيات متتالية كاملة تقع مدتها الإجمالية بين 20 و 50 ثانية."""
+    os.makedirs(WORK_DIR, exist_ok=True)
     base_audio_url = RECITERS[style]
-    audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
-    audio_path = os.path.join(WORK_DIR, f"{style}_{surah:03d}_{ayah:03d}.mp3")
-    audio_resp = requests.get(audio_url, timeout=20)
-    audio_resp.raise_for_status()
-    with open(audio_path, "wb") as f:
-        f.write(audio_resp.content)
+    selected = []
+    total_audio_dur = 0.0
 
-    duration = get_audio_duration(audio_path)
-    return {
-        "key": f"{style}:{surah}:{ayah}",
-        "ayah": ayah,
-        "overlay": overlay_path,
-        "audio": audio_path,
-        "duration": duration
-    }
+    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 12) + 1):
+        key = f"{style}:{surah}:{ayah}"
+        if key in used_set:
+            break
+
+        audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
+        audio_path = os.path.join(WORK_DIR, f"{style}_{surah:03d}_{ayah:03d}.mp3")
+        try:
+            r = requests.get(audio_url, timeout=15)
+            if r.status_code != 200:
+                break
+            with open(audio_path, "wb") as f:
+                f.write(r.content)
+            dur = get_audio_duration(audio_path)
+        except Exception:
+            break
+
+        # إذا أضيفت هذه الآية هل سيبقى الفيديو <= 50 ثانية؟
+        if total_audio_dur + dur + PAD_SEC <= MAX_VIDEO_SEC:
+            selected.append({
+                "key": key,
+                "ayah": ayah,
+                "audio": audio_path,
+                "duration": dur
+            })
+            total_audio_dur += dur
+        else:
+            # نتوقف هنا بالضبط لكي تكتمل الآية السابقة كاملة بدون أي تقطيع
+            break
+
+    final_dur = total_audio_dur + PAD_SEC
+    if selected and MIN_VIDEO_SEC <= final_dur <= MAX_VIDEO_SEC:
+        return selected
+    return None
+
+
+def attach_visuals(surah, timed_items, style):
+    """يجلب صور المصحف والتفسير فقط للآيات التي تم اعتماد مدتها (20-50 ثانية)."""
+    result = []
+    for idx, item in enumerate(timed_items):
+        ayah = item["ayah"]
+        img_url = f"https://everyayah.com/data/images_png/{surah}_{ayah}.png"
+        raw_img_path = os.path.join(WORK_DIR, f"raw_{surah}_{ayah}.png")
+        img_resp = requests.get(img_url, timeout=20)
+        img_resp.raise_for_status()
+        with open(raw_img_path, "wb") as f:
+            f.write(img_resp.content)
+
+        tafsir_text = fetch_tafsir(surah, ayah)
+        overlay_path = prepare_mushaf_overlay(raw_img_path, idx, tafsir_text=tafsir_text)
+
+        result.append({
+            "key": item["key"],
+            "ayah": ayah,
+            "overlay": overlay_path,
+            "audio": item["audio"],
+            "duration": item["duration"]
+        })
+    return result
 
 
 def get_valid_video_url(videos_dict):
-    for quality in ("large", "medium", "small"):
+    for quality in ("medium", "large", "small"):
         vid = videos_dict.get(quality)
         if vid and vid.get("url"):
             return vid["url"], vid.get("width", 0), vid.get("height", 0)
@@ -392,10 +450,9 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
         t_cursor += item["duration"]
 
     actual_audio_dur = get_audio_duration(merged_audio)
-    pad_sec = 1.5
-    total_video_dur = max(t_cursor, actual_audio_dur) + pad_sec
-    fade_start = max(0.0, total_video_dur - 1.0)
-    afade_start = max(0.0, total_video_dur - 0.8)
+    total_video_dur = min(MAX_VIDEO_SEC, max(t_cursor, actual_audio_dur) + PAD_SEC)
+    fade_start = max(0.0, total_video_dur - 0.9)
+    afade_start = max(0.0, total_video_dur - 0.7)
 
     output_filename = f"minshawi_{style}_s{surah_num}_a{start_ayah}_{end_ayah}.mp4"
     output_path = os.path.join(OUTPUT_DIR, output_filename)
@@ -419,11 +476,11 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
         )
         last_v = next_v
 
-    filter_parts.append(f"[{last_v}]fade=t=out:st={fade_start:.2f}:d=1.0[vout]")
+    filter_parts.append(f"[{last_v}]fade=t=out:st={fade_start:.2f}:d=0.9[vout]")
 
     audio_input_idx = len(ayahs_data) + 1
     filter_parts.append(
-        f"[{audio_input_idx}:a]aecho=0.85:0.90:55:0.22,apad=pad_dur={pad_sec:.2f},afade=t=out:st={afade_start:.2f}:d=0.8[aout]"
+        f"[{audio_input_idx}:a]aecho=0.85:0.90:55:0.22,apad=pad_dur={PAD_SEC:.2f},afade=t=out:st={afade_start:.2f}:d=0.7[aout]"
     )
 
     cmd.extend([
@@ -432,8 +489,8 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
         "-map", "[aout]",
         "-t", f"{total_video_dur:.2f}",
         "-r", "30",
-        "-c:v", "libx264", "-crf", "24", "-maxrate", "3500k", "-bufsize", "7000k",
-        "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-crf", "23", "-maxrate", "2800k", "-bufsize", "5600k",
+        "-preset", "veryfast", "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
         "-c:a", "aac", "-ar", "44100", "-b:a", "192k",
         output_path
@@ -441,7 +498,7 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
 
     run_ffmpeg(cmd)
 
-    # حارس حجم تلقائي: يضمن بقاء أي فيديو دائماً دون 48MB (بعيداً عن حد GitHub الصارم 100MB)
+    # حارس حجم تلقائي يضمن بقاء أي ملف دون 48MB
     max_bytes = 48 * 1024 * 1024
     if os.path.getsize(output_path) > max_bytes:
         target_v_kbps = max(1200, int((44 * 1024 * 8) / total_video_dur) - 192)
@@ -450,7 +507,7 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
             "ffmpeg", "-y", "-i", output_path,
             "-c:v", "libx264", "-b:v", f"{target_v_kbps}k",
             "-maxrate", f"{target_v_kbps}k", "-bufsize", f"{target_v_kbps * 2}k",
-            "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
             "-c:a", "copy", compressed_path
         ])
         shutil.move(compressed_path, output_path)
@@ -497,51 +554,53 @@ def select_and_build_clip(surahs_map, surahs_list, history, clip_number):
     else:
         target_cat = "murattal_khashia"
 
-    unused_in_cat = [
-        g for g in MINSHAWI_GEMS
-        if g[4] == target_cat and f"{g[3]}:{g[0]}:{g[1]}" not in used_set
-    ]
-    if not unused_in_cat:
-        unused_in_cat = [g for g in MINSHAWI_GEMS if f"{g[3]}:{g[0]}:{g[1]}" not in used_set]
+    cat_gems = [g for g in MINSHAWI_GEMS if g[3] == target_cat and f"{g[2]}:{g[0]}:{g[1]}" not in used_set]
+    other_gems = [g for g in MINSHAWI_GEMS if g[3] != target_cat and f"{g[2]}:{g[0]}:{g[1]}" not in used_set]
+    random.shuffle(cat_gems)
+    random.shuffle(other_gems)
 
-    if unused_in_cat:
-        surah_num, start_ayah, end_ayah, style, cat, label = random.choice(unused_in_cat)
+    for surah_num, start_ayah, style, cat, label in (cat_gems + other_gems):
         if os.path.exists(WORK_DIR):
             shutil.rmtree(WORK_DIR)
         os.makedirs(WORK_DIR, exist_ok=True)
 
-        ayahs_data = [
-            fetch_ayah_data(surah_num, a, idx, style=style)
-            for idx, a in enumerate(range(start_ayah, end_ayah + 1))
-        ]
+        max_ayahs = surahs_map[surah_num]["numberOfAyahs"]
+        timed = probe_timed_ayahs(surah_num, start_ayah, max_ayahs, style, used_set)
+        if timed:
+            ayahs_data = attach_visuals(surah_num, timed, style)
+            return render_video(
+                surah_num, surahs_map[surah_num]["name"],
+                ayahs_data, style, history, clip_number, category=cat, label=label
+            )
 
-        return render_video(
-            surah_num, surahs_map[surah_num]["name"],
-            ayahs_data, style, history, clip_number, category=cat, label=label
-        )
+    # بحث احتياطي في جميع سور القرآن عن مقاطع كاملة بين 20 و 50 ثانية
+    all_surahs = list(surahs_list)
+    random.shuffle(all_surahs)
+    preferred_style = "mujawwad" if clip_number <= 3 else "murattal"
 
-    short_surahs = [s for s in surahs_list if 78 <= s["number"] <= 114 and s["numberOfAyahs"] <= 19]
-    random.shuffle(short_surahs)
-    style = "mujawwad" if clip_number <= 4 else "murattal"
-
-    for s_info in short_surahs:
+    for s_info in all_surahs:
         surah_num = s_info["number"]
-        if f"{style}:{surah_num}:1" in used_set:
-            continue
-        if os.path.exists(WORK_DIR):
-            shutil.rmtree(WORK_DIR)
-        os.makedirs(WORK_DIR, exist_ok=True)
+        max_ayahs = s_info["numberOfAyahs"]
+        candidate_starts = list(range(1, max_ayahs + 1))
+        random.shuffle(candidate_starts)
 
-        ayahs_data = [
-            fetch_ayah_data(surah_num, a, idx, style=style)
-            for idx, a in enumerate(range(1, s_info["numberOfAyahs"] + 1))
-        ]
-        return render_video(
-            surah_num, s_info["name"],
-            ayahs_data, style, history, clip_number, category="auto", label=f"{s_info['name']} كاملة"
-        )
+        for start_ayah in candidate_starts[:8]:
+            for style in (preferred_style, "murattal"):
+                if f"{style}:{surah_num}:{start_ayah}" in used_set:
+                    continue
+                if os.path.exists(WORK_DIR):
+                    shutil.rmtree(WORK_DIR)
+                os.makedirs(WORK_DIR, exist_ok=True)
 
-    raise RuntimeError("اكتملت جميع المقاطع والسور القصيرة في القائمة؛ أضف مقاطع جديدة إلى MINSHAWI_GEMS.")
+                timed = probe_timed_ayahs(surah_num, start_ayah, max_ayahs, style, used_set)
+                if timed:
+                    ayahs_data = attach_visuals(surah_num, timed, style)
+                    return render_video(
+                        surah_num, s_info["name"],
+                        ayahs_data, style, history, clip_number, category="auto"
+                    )
+
+    raise RuntimeError("لم يتم العثور على مقطع بين 20 و 50 ثانية غير مستخدم.")
 
 
 def run_daily_batch():
@@ -561,7 +620,7 @@ def run_daily_batch():
             batch.append(clip_info)
             with open(BATCH_FILE, "w", encoding="utf-8") as f:
                 json.dump(batch, f, ensure_ascii=False, indent=2)
-            print(f"✅ [{i}/{DAILY_LIMIT}] {clip_info['file_path']}")
+            print(f"✅ [{i}/{DAILY_LIMIT}] {clip_info['file_path']} ({clip_info['duration']}s)")
         except Exception as e:
             print(f"❌ فشل المقطع {i}: {e}")
             continue
