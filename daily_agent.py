@@ -21,12 +21,20 @@ GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 
 DAILY_LIMIT = 5
 PAD_SEC = 1.2
+BG_SLOW_FACTOR = 1.18   # تبطيء هادئ لحركة الطبيعة (حوالي 85% من السرعة الأصلية)
+BG_XFADE_SEC = 2.0      # مدة التلاشي الناعم بين كل مشهد طبيعي والذي يليه
 
 WATERMARK_TEXT = ""
 WORK_DIR = "temp_build"
 OUTPUT_DIR = "daily_videos"
 HISTORY_FILE = "history.json"
 BATCH_FILE = "pending_batch.json"
+
+# السور التي تبدأ بحروف مقطعة (يُسمح فيها بوقفة قصيرة بعد الحروف المقطعة في الآية 1 فقط)
+MUQATTAAT_SURAHS = {
+    2, 3, 7, 10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28,
+    29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68
+}
 
 # البصمة الصوتية والإخراجية المخصصة لكل قارئ
 RECITER_PROFILES = {
@@ -177,9 +185,9 @@ CURATED_GEMS = [
     (23, 115, 118,"dosari", "تلاوة خاشعة - أفحسبتم أنما خلقناكم عبثا"),
     (39, 73, 75,  "dosari", "تلاوة خاشعة - وسيق الذين اتقوا ربهم إلى الجنة"),
     (50, 19, 22,  "dosari", "تلاوة خاشعة - وجاءت سكرة الموت بالحق"),
+    (67, 1, 5,    "dosari", "تلاوة خاشعة - تبارك الذي بيده الملك"),
     (75, 20, 30,  "dosari", "تلاوة خاشعة - كلا بل تحبون العاجلة"),
     (99, 1, 8,    "dosari", "تلاوة خاشعة - سورة الزلزلة كاملة"),
-    (102, 1, 8,   "dosari", "تلاوة خاشعة - سورة التكاثر كاملة"),
 
     # --- 5. الشيخ ناصر القطامي ---
     (6, 59, 61,   "qatami", "تلاوة نجدية خاشعة - وعنده مفاتح الغيب"),
@@ -195,29 +203,53 @@ CURATED_GEMS = [
 ]
 
 BG_QUERIES = [
-    "dramatic sunset clouds",
-    "ocean waves sunset",
-    "night sky stars",
-    "rain forest mist",
-    "mountain clouds sunrise",
-    "peaceful nature sky",
-    "milky way night",
-    "waterfall nature",
-    "desert dunes sunset",
-    "autumn forest sunlight",
-    "calm sea horizon",
-    "snowy mountains clouds",
-    "moonlight clouds",
-    "green valley river",
-    "foggy pine forest"
+    "aerial clouds timelapse",
+    "ocean waves aerial",
+    "starry night sky timelapse",
+    "raindrops on leaves",
+    "misty forest fog",
+    "waterfall slow motion",
+    "sunset clouds sky",
+    "snowfall winter trees",
+    "desert sand dunes wind",
+    "mountain peaks clouds",
+    "calm river forest",
+    "milky way stars night",
+    "aurora borealis night sky",
+    "autumn leaves falling forest",
+    "thunderstorm lightning clouds"
 ]
 
-EXCLUDED_BG_TAGS = {
-    "woman", "women", "girl", "girls", "man", "men", "people", "person",
-    "human", "couple", "crowd", "face", "portrait", "model", "dancer",
-    "yoga", "child", "children", "family", "tourist", "party", "bikini",
-    "swimwear", "alcohol", "wine", "beer"
+REQUIRED_NATURE_TAGS = {
+    "nature", "landscape", "sky", "clouds", "cloud", "ocean", "sea", "wave", "waves",
+    "water", "waterfall", "river", "lake", "stream", "forest", "trees", "tree", "woods",
+    "mountain", "mountains", "hill", "hills", "rain", "raindrops", "snow", "snowfall",
+    "ice", "stars", "starry", "night", "moon", "moonlight", "sunset", "sunrise",
+    "dawn", "dusk", "desert", "dunes", "sand", "fog", "mist", "meadow", "valley",
+    "aurora", "milky", "galaxy", "cosmos", "leaves", "flowers", "flower", "field"
 }
+
+EXCLUDED_BG_TAGS = {
+    "woman", "women", "girl", "girls", "man", "men", "male", "female", "people", "person",
+    "human", "humans", "couple", "crowd", "face", "portrait", "selfie", "model", "fashion",
+    "dancer", "dancing", "yoga", "meditation", "fitness", "workout", "sport", "sports",
+    "athlete", "child", "children", "kid", "kids", "baby", "family", "friends", "tourist",
+    "tourism", "travel", "traveler", "traveller", "adventure", "explorer", "hiking", "hiker",
+    "hike", "backpack", "backpacking", "camping", "camper", "tent", "climbing", "climber",
+    "mountaineering", "walking", "walk", "running", "runner", "jogging", "cycling", "cyclist",
+    "biking", "surfing", "surfer", "swimming", "swimmer", "diving", "diver", "kayak",
+    "kayaking", "canoe", "boat", "sailing", "ship", "yacht", "fishing", "fisherman",
+    "silhouette", "shadow", "hand", "hands", "finger", "arm", "arms", "shoulder", "back",
+    "chest", "torso", "shirtless", "barefoot", "foot", "feet", "leg", "legs", "body", "head",
+    "hair", "eye", "eyes", "guy", "guys", "boy", "boys", "lady", "ladies", "adult", "youth",
+    "teen", "party", "wedding", "bikini", "swimwear", "beachgoer", "sunbathing", "alcohol",
+    "wine", "beer", "car", "cars", "vehicle", "road", "highway", "street", "traffic",
+    "city", "urban", "building", "buildings", "skyscraper", "house", "village", "town",
+    "bridge", "tower", "church", "animal", "animals", "wildlife", "dog", "cat", "horse",
+    "bird", "birds", "fish"
+}
+
+BATCH_UPLOADERS = set()
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -270,13 +302,36 @@ def save_history(history):
         put_res.raise_for_status()
 
 
-def get_audio_duration(file_path):
+def get_media_duration(file_path):
     cmd = [
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "default=noprint_wrappers=1:nokey=1", file_path
     ]
     result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
     return float(result.stdout.strip())
+
+
+def analyze_starting_quality(file_path, dur, surah, ayah, reciter_id="minshawi"):
+    """يفحص بداية ملف الآية لاكتشاف أي تلعثم أو تكرار كلمة مقطوعة في أول ثانيتين."""
+    if dur < 2.2:
+        return True
+    if ayah == 1 and surah in MUQATTAAT_SURAHS:
+        return True
+
+    noise_db = "-28dB" if reciter_id in ("dosari", "qatami") else "-33dB"
+    cmd = [
+        "ffmpeg", "-hide_banner", "-t", "2.0", "-i", file_path,
+        "-af", f"silencedetect=noise={noise_db}:d=0.14",
+        "-f", "null", "-"
+    ]
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    err = res.stderr or ""
+    starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", err)]
+
+    for st in starts:
+        if 0.18 <= st <= 1.85:
+            return False
+    return True
 
 
 def analyze_ending_quality(file_path, dur, reciter_id="minshawi"):
@@ -486,7 +541,9 @@ def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
                 return None
             with open(audio_path, "wb") as f:
                 f.write(r.content)
-            dur = get_audio_duration(audio_path)
+            dur = get_media_duration(audio_path)
+            if not analyze_starting_quality(audio_path, dur, surah, ayah, prof["reciter_id"]):
+                return None
         except Exception:
             return None
 
@@ -519,7 +576,9 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_se
                 break
             with open(audio_path, "wb") as f:
                 f.write(r.content)
-            dur = get_audio_duration(audio_path)
+            dur = get_media_duration(audio_path)
+            if not analyze_starting_quality(audio_path, dur, surah, ayah, prof["reciter_id"]):
+                break
         except Exception:
             break
 
@@ -598,78 +657,119 @@ def get_valid_video_url(videos_dict):
     return None, 0, 0
 
 
-def is_clean_nature_hit(hit):
-    """يستبعد مقاطع الفيديو التي تحتوي على أشخاص أو وجوه أو صخب."""
+def is_clean_nature_hit(hit, min_duration=10):
+    """يتأكد أن المقطع طبيعة صافية خالية من الأشخاص والأنشطة وبمدة مناسبة."""
+    if hit.get("duration", 0) < min_duration:
+        return False
     tags_raw = (hit.get("tags") or "").lower()
     words = set(re.findall(r"[a-z]+", tags_raw))
-    return words.isdisjoint(EXCLUDED_BG_TAGS)
+    if not words.isdisjoint(EXCLUDED_BG_TAGS):
+        return False
+    return len(words & REQUIRED_NATURE_TAGS) >= 2
 
 
-def fetch_unique_pixabay_video(history, allow_reset=True):
+def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
+    """يسحب 2 إلى 3 مشاهد طبيعة مختلفة لتتلاشى في بعضها بهدوء دون أي تكرار."""
     if not PIXABAY_API_KEY:
         raise RuntimeError("متغير PIXABAY_API_KEY غير مضبوط في إعدادات السيرفر.")
 
     queries = list(BG_QUERIES)
     random.shuffle(queries)
     used_vids = set(history["used_video_ids"])
+    local_uploaders = set(BATCH_UPLOADERS)
 
-    chosen_hit = None
-    chosen_url = None
+    selected_clips = []
+    covered_dur = 0.0
+    needed_dur = target_duration + 1.5
 
-    for query in queries[:6]:
-        url = "https://pixabay.com/api/videos/"
-        params = {
-            "key": PIXABAY_API_KEY,
-            "q": query,
-            "video_type": "film",
-            "safesearch": "true",
-            "page": random.randint(1, 15),
-            "per_page": 30
-        }
-        resp = requests.get(url, params=params, timeout=15)
-        resp.raise_for_status()
-        hits = resp.json().get("hits", [])
+    for min_dur in (12, 8):
+        for query in queries:
+            if covered_dur >= needed_dur or len(selected_clips) >= 4:
+                break
 
-        if not hits:
-            params["page"] = 1
+            url = "https://pixabay.com/api/videos/"
+            params = {
+                "key": PIXABAY_API_KEY,
+                "q": query,
+                "category": "nature",
+                "video_type": "film",
+                "safesearch": "true",
+                "page": random.randint(1, 10),
+                "per_page": 35
+            }
             resp = requests.get(url, params=params, timeout=15)
             resp.raise_for_status()
             hits = resp.json().get("hits", [])
 
-        random.shuffle(hits)
-        for hit in hits:
-            if hit["id"] in used_vids or not is_clean_nature_hit(hit):
-                continue
-            v_url, w, h = get_valid_video_url(hit.get("videos", {}))
-            if not v_url:
-                continue
-            if h > w:
-                chosen_hit = hit
-                chosen_url = v_url
-                break
-            if not chosen_url:
-                chosen_hit = hit
-                chosen_url = v_url
+            if not hits:
+                params["page"] = 1
+                resp = requests.get(url, params=params, timeout=15)
+                resp.raise_for_status()
+                hits = resp.json().get("hits", [])
 
-        if chosen_hit and chosen_url:
+            random.shuffle(hits)
+            # تفضيل المقاطع العمودية أولاً مع تنويع المصوّرين
+            ordered_hits = sorted(
+                hits,
+                key=lambda h: 0 if get_valid_video_url(h.get("videos", {}))[2] > get_valid_video_url(h.get("videos", {}))[1] else 1
+            )
+
+            for hit in ordered_hits:
+                if covered_dur >= needed_dur or len(selected_clips) >= 4:
+                    break
+                vid_id = hit["id"]
+                if vid_id in used_vids or any(c["id"] == vid_id for c in selected_clips):
+                    continue
+                if hit.get("user_id") in local_uploaders:
+                    continue
+                if not is_clean_nature_hit(hit, min_duration=min_dur):
+                    continue
+
+                v_url, _, _ = get_valid_video_url(hit.get("videos", {}))
+                if not v_url:
+                    continue
+
+                bg_path = os.path.join(WORK_DIR, f"bg_{len(selected_clips)}.mp4")
+                try:
+                    with requests.get(v_url, stream=True, timeout=45) as r:
+                        r.raise_for_status()
+                        with open(bg_path, "wb") as f:
+                            for chunk in r.iter_content(chunk_size=8192):
+                                f.write(chunk)
+                    raw_dur = get_media_duration(bg_path)
+                except Exception:
+                    continue
+
+                slow_dur = raw_dur * BG_SLOW_FACTOR
+                if slow_dur <= BG_XFADE_SEC + 2.5:
+                    continue
+
+                if hit.get("user_id"):
+                    local_uploaders.add(hit["user_id"])
+
+                selected_clips.append({
+                    "id": vid_id,
+                    "path": bg_path,
+                    "slow_dur": slow_dur
+                })
+                if len(selected_clips) == 1:
+                    covered_dur = slow_dur
+                else:
+                    covered_dur += (slow_dur - BG_XFADE_SEC)
+
+        if covered_dur >= needed_dur:
             break
 
-    if not chosen_url or not chosen_hit:
+    if not selected_clips:
         if allow_reset and history["used_video_ids"]:
             print("🔄 تم استخدام جميع خلفيات Pixabay المتاحة، جاري تجديد القائمة تلقائياً...")
             history["used_video_ids"] = []
             save_history(history)
-            return fetch_unique_pixabay_video(history, allow_reset=False)
-        raise RuntimeError("لم يتم العثور على فيديو خلفية مناسب في Pixabay.")
+            return fetch_nature_backgrounds(history, target_duration, allow_reset=False)
+        raise RuntimeError("لم يتم العثور على خلفيات طبيعية مناسبة في Pixabay.")
 
-    bg_path = os.path.join(WORK_DIR, "bg_raw.mp4")
-    with requests.get(chosen_url, stream=True, timeout=45) as r:
-        r.raise_for_status()
-        with open(bg_path, "wb") as f:
-            for chunk in r.iter_content(chunk_size=8192):
-                f.write(chunk)
-
-    return bg_path, chosen_hit["id"]
+    BATCH_UPLOADERS.update(local_uploaders)
+    return selected_clips
 
 
 def run_ffmpeg(cmd):
@@ -685,8 +785,6 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
     start_ayah = ayahs_data[0]["ayah"]
     end_ayah = ayahs_data[-1]["ayah"]
     display_label = label or ("تلاوة مجودة خاشعة" if "mujawwad" in profile_key else "تلاوة مرتلة خاشعة")
-
-    bg_video, video_id = fetch_unique_pixabay_video(history)
 
     concat_list = os.path.join(WORK_DIR, "audio_list.txt")
     with open(concat_list, "w", encoding="utf-8") as f:
@@ -704,27 +802,54 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
         t_cursor += item["duration"]
 
     pad_s = prof["pad_sec"]
-    actual_audio_dur = get_audio_duration(merged_audio)
+    actual_audio_dur = get_media_duration(merged_audio)
     total_video_dur = min(prof["max_sec"], max(t_cursor, actual_audio_dur) + pad_s)
     fade_start = max(0.0, total_video_dur - 1.0)
     afade_start = max(0.0, total_video_dur - 0.85)
 
+    bg_clips = fetch_nature_backgrounds(history, total_video_dur)
+    num_bg = len(bg_clips)
+
     output_filename = f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}.mp4"
     output_path = os.path.join(OUTPUT_DIR, output_filename)
 
-    cmd = ["ffmpeg", "-y", "-stream_loop", "-1", "-i", bg_video]
+    cmd = ["ffmpeg", "-y"]
+    for clip in bg_clips:
+        cmd.extend(["-i", clip["path"]])
     for item in ayahs_data:
         cmd.extend(["-i", item["overlay"]])
     cmd.extend(["-i", merged_audio])
 
-    filter_parts = [
-        "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.24:saturation=1.08[bg]"
-    ]
+    filter_parts = []
+    # 1. تجهيز كل مشهد طبيعي بتبطيء هادئ ومقاس موحد
+    for i in range(num_bg):
+        filter_parts.append(
+            f"[{i}:v]setpts={BG_SLOW_FACTOR:.2f}*PTS,fps=30,"
+            f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+            f"setsar=1,format=yuv420p[bg_raw_{i}]"
+        )
 
+    # 2. دمج المشاهد المتتالية بانتقال تلاشي ناعم (Crossfade)
+    cur_bg = "bg_raw_0"
+    cur_dur = bg_clips[0]["slow_dur"]
+    for i in range(1, num_bg):
+        offset = max(0.5, cur_dur - BG_XFADE_SEC)
+        next_bg = f"bg_xf_{i}"
+        filter_parts.append(
+            f"[{cur_bg}][bg_raw_{i}]xfade=transition=fade:duration={BG_XFADE_SEC:.2f}:offset={offset:.2f}[{next_bg}]"
+        )
+        cur_bg = next_bg
+        cur_dur = offset + bg_clips[i]["slow_dur"]
+
+    filter_parts.append(
+        f"[{cur_bg}]tpad=stop_mode=clone:stop_duration=6,eq=brightness=-0.24:saturation=1.08[bg]"
+    )
+
+    # 3. تركيب لوحات الآيات والتفسير فوق الخلفية المتحركة
     last_v = "bg"
     for idx, (start_t, end_t) in enumerate(timings):
         next_v = f"v{idx}"
-        img_input = idx + 1
+        img_input = num_bg + idx
         effective_end = total_video_dur if idx == len(timings) - 1 else end_t
         filter_parts.append(
             f"[{last_v}][{img_input}:v]overlay=0:0:enable='between(t,{start_t:.2f},{effective_end:.2f})'[{next_v}]"
@@ -733,7 +858,8 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
 
     filter_parts.append(f"[{last_v}]fade=t=out:st={fade_start:.2f}:d=1.0[vout]")
 
-    audio_input_idx = len(ayahs_data) + 1
+    # 4. معالجة الصوت وتوحيد مستواه
+    audio_input_idx = num_bg + len(ayahs_data)
     filter_parts.append(
         f"[{audio_input_idx}:a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.2f}:d=0.85[aout]"
     )
@@ -768,7 +894,8 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
 
     for item in ayahs_data:
         history["used_ayahs"].append(item["key"])
-    history["used_video_ids"].append(video_id)
+    for clip in bg_clips:
+        history["used_video_ids"].append(clip["id"])
     save_history(history)
 
     tags_str = " ".join(prof["hashtags"][:5])
@@ -886,6 +1013,7 @@ def run_daily_batch():
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     history = load_history()
+    BATCH_UPLOADERS.clear()
     batch = []
 
     for idx, reciter_id in enumerate(DAILY_SLOTS[:DAILY_LIMIT], start=1):
