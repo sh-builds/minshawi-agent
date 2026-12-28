@@ -382,7 +382,10 @@
     "abdulbasit_mujawwad:1:4",
     "abdulbasit_mujawwad:1:5",
     "abdulbasit_mujawwad:1:6",
-    "abdulbasit_mujawwad:1:7"
+    "abdulbasit_mujawwad:1:7",
+    "husary_mujawwad:96:7",
+    "husary_mujawwad:96:8",
+    "husary_mujawwad:96:9"
   ],
   "used_video_ids": [
     286272,
@@ -480,6 +483,7 @@
     371424,
     147595,
     213763,
-    184115
+    184115,
+    365495
   ]
 }
