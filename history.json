@@ -445,7 +445,12 @@
     "abdulbasit_mujawwad:82:12",
     "husary_murattal:112:2",
     "husary_murattal:112:3",
-    "husary_murattal:112:4"
+    "husary_murattal:112:4",
+    "dosari:67:1",
+    "dosari:67:2",
+    "dosari:67:3",
+    "dosari:67:4",
+    "dosari:67:5"
   ],
   "used_video_ids": [
     286272,
@@ -561,6 +566,9 @@
     89946,
     177200,
     231754,
-    232562
+    232562,
+    191255,
+    171776,
+    149018
   ]
 }
