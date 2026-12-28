@@ -28,7 +28,7 @@ OUTPUT_DIR = "daily_videos"
 HISTORY_FILE = "history.json"
 BATCH_FILE = "pending_batch.json"
 
-# البصمة الصوتية والإخراجية المخصصة لكل قارئ (روابط مؤكدة 100% على everyayah)
+# البصمة الصوتية والإخراجية المخصصة لكل قارئ
 RECITER_PROFILES = {
     "minshawi_mujawwad": {
         "reciter_id": "minshawi",
@@ -209,9 +209,15 @@ BG_QUERIES = [
     "snowy mountains clouds",
     "moonlight clouds",
     "green valley river",
-    "foggy pine forest",
-    "golden hour sky"
+    "foggy pine forest"
 ]
+
+EXCLUDED_BG_TAGS = {
+    "woman", "women", "girl", "girls", "man", "men", "people", "person",
+    "human", "couple", "crowd", "face", "portrait", "model", "dancer",
+    "yoga", "child", "children", "family", "tourist", "party", "bikini",
+    "swimwear", "alcohol", "wine", "beer"
+}
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -592,6 +598,13 @@ def get_valid_video_url(videos_dict):
     return None, 0, 0
 
 
+def is_clean_nature_hit(hit):
+    """يستبعد مقاطع الفيديو التي تحتوي على أشخاص أو وجوه أو صخب."""
+    tags_raw = (hit.get("tags") or "").lower()
+    words = set(re.findall(r"[a-z]+", tags_raw))
+    return words.isdisjoint(EXCLUDED_BG_TAGS)
+
+
 def fetch_unique_pixabay_video(history, allow_reset=True):
     if not PIXABAY_API_KEY:
         raise RuntimeError("متغير PIXABAY_API_KEY غير مضبوط في إعدادات السيرفر.")
@@ -603,7 +616,7 @@ def fetch_unique_pixabay_video(history, allow_reset=True):
     chosen_hit = None
     chosen_url = None
 
-    for query in queries[:5]:
+    for query in queries[:6]:
         url = "https://pixabay.com/api/videos/"
         params = {
             "key": PIXABAY_API_KEY,
@@ -615,8 +628,7 @@ def fetch_unique_pixabay_video(history, allow_reset=True):
         }
         resp = requests.get(url, params=params, timeout=15)
         resp.raise_for_status()
-        data = resp.json()
-        hits = data.get("hits", [])
+        hits = resp.json().get("hits", [])
 
         if not hits:
             params["page"] = 1
@@ -626,7 +638,7 @@ def fetch_unique_pixabay_video(history, allow_reset=True):
 
         random.shuffle(hits)
         for hit in hits:
-            if hit["id"] in used_vids:
+            if hit["id"] in used_vids or not is_clean_nature_hit(hit):
                 continue
             v_url, w, h = get_valid_video_url(hit.get("videos", {}))
             if not v_url:
@@ -648,7 +660,7 @@ def fetch_unique_pixabay_video(history, allow_reset=True):
             history["used_video_ids"] = []
             save_history(history)
             return fetch_unique_pixabay_video(history, allow_reset=False)
-        raise RuntimeError("لم يتم العثور على فيديو خلفية في Pixabay.")
+        raise RuntimeError("لم يتم العثور على فيديو خلفية مناسب في Pixabay.")
 
     bg_path = os.path.join(WORK_DIR, "bg_raw.mp4")
     with requests.get(chosen_url, stream=True, timeout=45) as r:
@@ -723,7 +735,7 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
 
     audio_input_idx = len(ayahs_data) + 1
     filter_parts.append(
-        f"[{audio_input_idx}:a]{prof['echo']},apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.2f}:d=0.85[aout]"
+        f"[{audio_input_idx}:a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.2f}:d=0.85[aout]"
     )
 
     cmd.extend([
