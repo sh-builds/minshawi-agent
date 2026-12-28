@@ -340,7 +340,9 @@
     "mujawwad:32:27",
     "murattal:88:24",
     "murattal:88:25",
-    "murattal:88:26"
+    "murattal:88:26",
+    "murattal:3:3",
+    "murattal:3:4"
   ],
   "used_video_ids": [
     286272,
@@ -426,6 +428,7 @@
     282842,
     131685,
     262138,
-    388358
+    388358,
+    153723
   ]
 }
