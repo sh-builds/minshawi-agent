@@ -1,10 +1,16 @@
 import os
+import sys
 import json
 import html
 import shutil
 from datetime import datetime
 from PIL import Image, ImageDraw
 import daily_agent
+
+try:
+    sys.stdout.reconfigure(line_buffering=True)
+except Exception:
+    pass
 
 DOCS_DIR = "docs"
 VIDEOS_WEB_DIR = os.path.join(DOCS_DIR, "videos")
@@ -58,7 +64,6 @@ def generate_html(batch_items):
         rel_video_path = f"videos/{video_filename}"
         reciter_id = html.escape(item.get("reciter_id", "minshawi"))
         reciter_name = html.escape(item.get("reciter_name", "الشيخ محمد صديق المنشاوي"))
-        reciter_short = html.escape(item.get("reciter_short", "المنشاوي"))
         surah = html.escape(item["surah_name"])
         ayah_range = html.escape(item["ayah_range"])
         style = html.escape(item["style"])
@@ -182,7 +187,7 @@ def generate_html(batch_items):
         <button class="tab-btn" onclick="filterReciter('abdulbasit', this)">عبد الباسط</button>
         <button class="tab-btn" onclick="filterReciter('husary', this)">الحصري</button>
         <button class="tab-btn" onclick="filterReciter('dosari', this)">الدوسري</button>
-        <button class="tab-btn" onclick="filterReciter('luhaidan', this)">اللحيدان</button>
+        <button class="tab-btn" onclick="filterReciter('qatami', this)">القطامي</button>
     </div>
 
     {''.join(cards_html)}
