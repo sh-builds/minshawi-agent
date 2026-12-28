@@ -366,7 +366,15 @@
     "abdulbasit_mujawwad:112:4",
     "husary_mujawwad:103:1",
     "husary_mujawwad:103:2",
-    "husary_mujawwad:103:3"
+    "husary_mujawwad:103:3",
+    "dosari:20:1",
+    "dosari:20:2",
+    "dosari:20:3",
+    "dosari:20:4",
+    "dosari:20:5",
+    "dosari:20:6",
+    "dosari:20:7",
+    "dosari:20:8"
   ],
   "used_video_ids": [
     286272,
@@ -461,6 +469,7 @@
     32606,
     5269,
     298643,
-    371424
+    371424,
+    147595
   ]
 }
