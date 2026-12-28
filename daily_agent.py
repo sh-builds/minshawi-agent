@@ -193,10 +193,9 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
     white_layer.putalpha(alpha)
 
     canvas_w, canvas_h = 1080, 1920
-    # المنطقة الآمنة لشاشة تيك توك (بعيدة عن الشريط العلوي وأزرار الوصف بالأسفل)
     safe_top = 290
     safe_bottom = 1450
-    max_content_h = safe_bottom - safe_top  # 1160px
+    max_content_h = safe_bottom - safe_top
 
     target_w = 960
     ratio = target_w / src.width
@@ -207,7 +206,6 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
         target_h = max_ayah_h
         target_w = int(src.width * (target_h / src.height))
 
-    # ضبط حجم خط التفسير وعدد الأسطر تلقائياً للبقاء داخل المنطقة الآمنة
     tafsir_lines = []
     tafsir_font_size = 36
     line_height = 50
@@ -247,7 +245,6 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
     canvas = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
 
-    # رسم اسم الحساب بالأعلى في المنطقة الآمنة
     if WATERMARK_TEXT:
         wm_font = get_arabic_font(28)
         wm_text = " ".join(list(WATERMARK_TEXT)) if WATERMARK_TEXT.isascii() else WATERMARK_TEXT
@@ -257,12 +254,10 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
         draw.text((wm_x + 2, wm_y + 2), wm_text, font=wm_font, fill=(0, 0, 0, 180))
         draw.text((wm_x, wm_y), wm_text, font=wm_font, fill=(255, 255, 255, 175))
 
-    # لصق نص الآية القرآنية بالرسم العثماني
     x = (canvas_w - target_w) // 2
     canvas.paste(shadow, (x + 3, start_y + 4), shadow)
     canvas.paste(resized_text, (x, start_y), resized_text)
 
-    # رسم سطر التفسير الميسر أسفل الآية
     if tafsir_lines:
         t_font = get_arabic_font(tafsir_font_size)
         curr_y = start_y + target_h + tafsir_gap
@@ -437,13 +432,28 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
         "-map", "[aout]",
         "-t", f"{total_video_dur:.2f}",
         "-r", "30",
-        "-c:v", "libx264", "-crf", "23", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-crf", "24", "-maxrate", "3500k", "-bufsize", "7000k",
+        "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
         "-c:a", "aac", "-ar", "44100", "-b:a", "192k",
         output_path
     ])
 
     run_ffmpeg(cmd)
+
+    # حارس حجم تلقائي: يضمن بقاء أي فيديو دائماً دون 48MB (بعيداً عن حد GitHub الصارم 100MB)
+    max_bytes = 48 * 1024 * 1024
+    if os.path.getsize(output_path) > max_bytes:
+        target_v_kbps = max(1200, int((44 * 1024 * 8) / total_video_dur) - 192)
+        compressed_path = os.path.join(WORK_DIR, "compressed.mp4")
+        run_ffmpeg([
+            "ffmpeg", "-y", "-i", output_path,
+            "-c:v", "libx264", "-b:v", f"{target_v_kbps}k",
+            "-maxrate", f"{target_v_kbps}k", "-bufsize", f"{target_v_kbps * 2}k",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            "-c:a", "copy", compressed_path
+        ])
+        shutil.move(compressed_path, output_path)
 
     for item in ayahs_data:
         history["used_ayahs"].append(item["key"])
