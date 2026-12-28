@@ -17,8 +17,13 @@ except Exception:
 
 DOCS_DIR = "docs"
 VIDEOS_WEB_DIR = os.path.join(DOCS_DIR, "videos")
-SHORT_NAMES = {"minshawi": "المنشاوي", "abdulbasit": "عبد الباسط", "husary": "الحصري",
-               "dosari": "الدوسري", "qatami": "القطامي"}
+SHORT_NAMES = {
+    "minshawi": "المنشاوي",
+    "abdulbasit": "عبد الباسط",
+    "husary": "الحصري",
+    "dosari": "الدوسري",
+    "qatami": "القطامي"
+}
 
 
 def build_pwa_assets():
@@ -36,9 +41,13 @@ def build_pwa_assets():
     img.save(os.path.join(DOCS_DIR, "icon.png"))
 
     manifest = {
-        "name": "روائع التلاوات الخاشعة", "short_name": "تلاوات خاشعة",
-        "start_url": "./", "display": "standalone", "orientation": "portrait",
-        "background_color": "#07131f", "theme_color": "#07131f",
+        "name": "روائع التلاوات الخاشعة",
+        "short_name": "تلاوات خاشعة",
+        "start_url": "./",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#07131f",
+        "theme_color": "#07131f",
         "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
     }
     with open(os.path.join(DOCS_DIR, "manifest.json"), "w", encoding="utf-8") as f:
@@ -46,19 +55,20 @@ def build_pwa_assets():
 
 
 def prepare_video(src):
-    """ينسخ الفيديو بصيغة تبدأ التشغيل بسرعة، ويولّد صورة غلاف. يرجع اسم الغلاف أو None."""
+    """ينسخ الفيديو الجاهز ويولّد صورة غلاف واضحة عند الثانية الثانية."""
     name = os.path.basename(src)
     dst = os.path.join(VIDEOS_WEB_DIR, name)
+    shutil.copy2(src, dst)
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
-        shutil.copy2(src, dst)
         return None
-    base = [ffmpeg, "-y", "-loglevel", "error"]
-    if subprocess.run(base + ["-i", src, "-c", "copy", "-movflags", "+faststart", dst]).returncode != 0:
-        shutil.copy2(src, dst)
     poster = os.path.splitext(name)[0] + ".jpg"
     poster_path = os.path.join(VIDEOS_WEB_DIR, poster)
-    subprocess.run(base + ["-ss", "1", "-i", dst, "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "4", poster_path])
+    subprocess.run([
+        ffmpeg, "-y", "-loglevel", "error",
+        "-ss", "2", "-i", dst, "-frames:v", "1",
+        "-vf", "scale=540:-2", "-q:v", "4", poster_path
+    ])
     return poster if os.path.exists(poster_path) else None
 
 
@@ -130,7 +140,12 @@ nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 const KEY = 'done-__VER__', LABEL = 'انشر على تيك توك';
 const cards = [...document.querySelectorAll('.card')], files = new Map();
 let done = new Set(), timer;
-try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch {}
+try {
+  Object.keys(localStorage).forEach(k => {
+    if (k.startsWith('done-') && k !== KEY) localStorage.removeItem(k);
+  });
+  done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+} catch {}
 
 function paint() {
   cards.forEach(c => {
