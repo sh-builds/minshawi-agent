@@ -137,7 +137,7 @@ nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 </main>
 <div id="toast" role="status"></div>
 <script>
-const KEY = 'done-__VER__', LABEL = 'انشر على تيك توك';
+const KEY = 'done-__VER__', LABEL = 'مشاركة ونشر';
 const cards = [...document.querySelectorAll('.card')], files = new Map();
 let done = new Set(), timer;
 try {
@@ -194,7 +194,7 @@ async function share(card, btn) {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], text });
       setDone(card, true);
-      toast('الوصف منسوخ، الصقه بتيك توك');
+      toast('الوصف منسوخ، الصقه عند النشر');
     } else {
       card.querySelector('a[download]').click();
       toast('الوصف منسوخ والفيديو عم ينزل');
@@ -271,7 +271,7 @@ def generate_html(batch_items):
   <video controls playsinline {video}></video>
   <details><summary>وصف المنشور</summary><div class="cap">{html.escape(item["caption"])}</div></details>
   <div class="btns">
-    <button class="share" data-act="share">انشر على تيك توك</button>
+    <button class="share" data-act="share">مشاركة ونشر</button>
     <button data-act="copy">نسخ الوصف</button>
     <a class="btn" href="{url}" download="{html.escape(name)}">حفظ الفيديو</a>
     <button class="mark" data-act="mark">علّمه منشور</button>
