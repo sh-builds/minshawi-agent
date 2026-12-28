@@ -85,7 +85,17 @@ BG_QUERIES = [
     "night sky stars",
     "rain forest mist",
     "mountain clouds sunrise",
-    "peaceful nature sky"
+    "peaceful nature sky",
+    "milky way night",
+    "waterfall nature",
+    "desert dunes sunset",
+    "autumn forest sunlight",
+    "calm sea horizon",
+    "snowy mountains clouds",
+    "moonlight clouds",
+    "green valley river",
+    "foggy pine forest",
+    "golden hour sky"
 ]
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -375,7 +385,6 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, style, used_set):
         else:
             break
 
-    # نرجع للخلف حتى نجد آخر آية ذات وقفة صوتية مريحة ضمن (20 - 58 ثانية)
     while candidates:
         cur_dur = sum(x["duration"] for x in candidates) + PAD_SEC
         if MIN_VIDEO_SEC <= cur_dur <= MAX_VIDEO_SEC and candidates[-1]["clean_stop"]:
@@ -417,44 +426,63 @@ def get_valid_video_url(videos_dict):
     return None, 0, 0
 
 
-def fetch_unique_pixabay_video(history):
+def fetch_unique_pixabay_video(history, allow_reset=True):
     if not PIXABAY_API_KEY:
         raise RuntimeError("متغير PIXABAY_API_KEY غير مضبوط في إعدادات السيرفر.")
 
-    query = random.choice(BG_QUERIES)
-    url = "https://pixabay.com/api/videos/"
-    params = {
-        "key": PIXABAY_API_KEY,
-        "q": query,
-        "video_type": "film",
-        "safesearch": "true",
-        "page": random.randint(1, 3),
-        "per_page": 30
-    }
-    resp = requests.get(url, params=params, timeout=15)
-    resp.raise_for_status()
-    hits = resp.json().get("hits", [])
-    random.shuffle(hits)
+    queries = list(BG_QUERIES)
+    random.shuffle(queries)
+    used_vids = set(history["used_video_ids"])
 
     chosen_hit = None
     chosen_url = None
 
-    for hit in hits:
-        if hit["id"] in history["used_video_ids"]:
-            continue
-        v_url, w, h = get_valid_video_url(hit.get("videos", {}))
-        if not v_url:
-            continue
-        if h > w:
-            chosen_hit = hit
-            chosen_url = v_url
+    for query in queries[:5]:
+        url = "https://pixabay.com/api/videos/"
+        params = {
+            "key": PIXABAY_API_KEY,
+            "q": query,
+            "video_type": "film",
+            "safesearch": "true",
+            "page": random.randint(1, 15),
+            "per_page": 30
+        }
+        resp = requests.get(url, params=params, timeout=15)
+        resp.raise_for_status()
+        data = resp.json()
+        hits = data.get("hits", [])
+
+        if not hits:
+            params["page"] = 1
+            resp = requests.get(url, params=params, timeout=15)
+            resp.raise_for_status()
+            hits = resp.json().get("hits", [])
+
+        random.shuffle(hits)
+        for hit in hits:
+            if hit["id"] in used_vids:
+                continue
+            v_url, w, h = get_valid_video_url(hit.get("videos", {}))
+            if not v_url:
+                continue
+            if h > w:
+                chosen_hit = hit
+                chosen_url = v_url
+                break
+            if not chosen_url:
+                chosen_hit = hit
+                chosen_url = v_url
+
+        if chosen_hit and chosen_url:
             break
-        if not chosen_url:
-            chosen_hit = hit
-            chosen_url = v_url
 
     if not chosen_url or not chosen_hit:
-        raise RuntimeError("لم يتم العثور على فيديو خلفية جديد في Pixabay.")
+        if allow_reset and history["used_video_ids"]:
+            print("🔄 تم استخدام جميع خلفيات Pixabay المتاحة، جاري تجديد القائمة تلقائياً...")
+            history["used_video_ids"] = []
+            save_history(history)
+            return fetch_unique_pixabay_video(history, allow_reset=False)
+        raise RuntimeError("لم يتم العثور على فيديو خلفية في Pixabay.")
 
     bg_path = os.path.join(WORK_DIR, "bg_raw.mp4")
     with requests.get(chosen_url, stream=True, timeout=45) as r:
@@ -590,7 +618,7 @@ def render_video(surah_num, surah_name, ayahs_data, style, history, clip_number,
     }
 
 
-def select_and_build_clip(surahs_map, surahs_list, history, clip_number):
+def select_and_build_clip(surahs_map, surahs_list, history, clip_number, allow_reset=True):
     used_set = set(history["used_ayahs"])
 
     if clip_number in (1, 2):
@@ -628,7 +656,7 @@ def select_and_build_clip(surahs_map, surahs_list, history, clip_number):
         candidate_starts = list(range(1, max_ayahs + 1))
         random.shuffle(candidate_starts)
 
-        for start_ayah in candidate_starts[:8]:
+        for start_ayah in candidate_starts[:20]:
             for style in (preferred_style, "murattal"):
                 if f"{style}:{surah_num}:{start_ayah}" in used_set:
                     continue
@@ -644,7 +672,13 @@ def select_and_build_clip(surahs_map, surahs_list, history, clip_number):
                         ayahs_data, style, history, clip_number, category="auto"
                     )
 
-    raise RuntimeError("لم يتم العثور على مقطع مكتمل بين 20 و 58 ثانية غير مستخدم.")
+    if allow_reset and history["used_ayahs"]:
+        print("🔄 اكتملت دورة القرآن بالكامل! جاري بدء دورة جديدة تلقائياً...")
+        history["used_ayahs"] = []
+        save_history(history)
+        return select_and_build_clip(surahs_map, surahs_list, history, clip_number, allow_reset=False)
+
+    raise RuntimeError("تعذر توليد مقطع جديد في هذه المحاولة.")
 
 
 def run_daily_batch():
