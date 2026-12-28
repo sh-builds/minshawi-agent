@@ -354,7 +354,12 @@
     "murattal:43:48",
     "murattal:43:49",
     "murattal:82:18",
-    "murattal:82:19"
+    "murattal:82:19",
+    "minshawi_mujawwad:97:1",
+    "minshawi_mujawwad:97:2",
+    "minshawi_mujawwad:97:3",
+    "minshawi_mujawwad:97:4",
+    "minshawi_mujawwad:97:5"
   ],
   "used_video_ids": [
     286272,
@@ -446,6 +451,7 @@
     331090,
     297721,
     373499,
-    32606
+    32606,
+    5269
   ]
 }
