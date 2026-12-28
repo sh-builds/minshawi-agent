@@ -29,6 +29,7 @@ RECITERS = {
     "mujawwad": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps"
 }
 
+# مقاطع مكتملة المعنى والقفلة الصوتية (سورة، أول آية، آخر آية، الأسلوب، التصنيف، العنوان)
 MINSHAWI_GEMS = [
     # النهاوند
     (31, 12, 13, "mujawwad", "nahawand", "مقام النهاوند - وصايا لقمان"),
@@ -158,6 +159,7 @@ def get_audio_duration(file_path):
 
 
 def analyze_ending_quality(file_path, dur):
+    """يفحص نهاية الآية صوتياً: هل انتهت بوقفة نفس نظيفة، وهل سبقها مدّ وقرار صوتي قوي؟"""
     cmd = [
         "ffmpeg", "-hide_banner", "-sseof", "-3.2", "-i", file_path,
         "-af", "silencedetect=noise=-34dB:d=0.18,volumedetect",
@@ -337,6 +339,7 @@ def prepare_mushaf_overlay(raw_png_path, index, tafsir_text=""):
 
 
 def probe_exact_range(surah, start_ayah, end_ayah, style, used_set):
+    """يحمّل نطاق الآيات المحدد كاملاً ويتحقق أن مدته مناسبة."""
     os.makedirs(WORK_DIR, exist_ok=True)
     base_audio_url = RECITERS[style]
     selected = []
@@ -368,6 +371,7 @@ def probe_exact_range(surah, start_ayah, end_ayah, style, used_set):
 
 
 def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, style, used_set):
+    """يختار أفضل وقفة مدّ وقرار صوتي، ويفضّل المقاطع القصيرة المركّزة (24-45ث) متى اكتملت القفلة."""
     os.makedirs(WORK_DIR, exist_ok=True)
     base_audio_url = RECITERS[style]
     candidates = []
@@ -501,18 +505,4 @@ def fetch_unique_pixabay_video(history, allow_reset=True):
         for hit in hits:
             if hit["id"] in used_vids:
                 continue
-            v_url, w, h = get_valid_video_url(hit.get("videos", {}))
-            if not v_url:
-                continue
-            if h > w:
-                chosen_hit = hit
-                chosen_url = v_url
-                break
-            if not chosen_url:
-                chosen_hit = hit
-                chosen_url = v_url
-
-        if chosen_hit and chosen_url:
-            break
-
-    if not chosen_url o
+            v_url, w, h = get_valid_video_url(hit.get("videos", 
