@@ -1,5 +1,6 @@
 import os
 import re
+import sys
 import json
 import base64
 import random
@@ -8,6 +9,11 @@ import textwrap
 import subprocess
 import requests
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, features
+
+try:
+    sys.stdout.reconfigure(line_buffering=True)
+except Exception:
+    pass
 
 PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
@@ -22,7 +28,7 @@ OUTPUT_DIR = "daily_videos"
 HISTORY_FILE = "history.json"
 BATCH_FILE = "pending_batch.json"
 
-# البصمة الصوتية والإخراجية المخصصة لكل قارئ
+# البصمة الصوتية والإخراجية المخصصة لكل قارئ (روابط مؤكدة 100% على everyayah)
 RECITER_PROFILES = {
     "minshawi_mujawwad": {
         "reciter_id": "minshawi",
@@ -108,28 +114,22 @@ RECITER_PROFILES = {
         "echo": "aecho=0.84:0.88:62:0.24",
         "hashtags": ["#قرآن", "#ياسر_الدوسري", "#الشيخ_ياسر_الدوسري", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
-    "luhaidan": {
-        "reciter_id": "luhaidan",
-        "reciter_name": "الشيخ محمد اللحيدان",
-        "short_name": "اللحيدان",
-        "url": "https://everyayah.com/data/Muhsin_Al_Qasim_192kbps",
+    "qatami": {
+        "reciter_id": "qatami",
+        "reciter_name": "الشيخ ناصر القطامي",
+        "short_name": "القطامي",
+        "url": "https://everyayah.com/data/Nasser_Alqatami_128kbps",
         "min_sec": 22.0,
         "max_sec": 68.0,
         "ideal_max_sec": 48.0,
         "pad_sec": 1.5,
         "echo": "aecho=0.85:0.90:58:0.22",
-        "hashtags": ["#قرآن", "#محمد_اللحيدان", "#الشيخ_محمد_اللحيدان", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+        "hashtags": ["#قرآن", "#ناصر_القطامي", "#الشيخ_ناصر_القطامي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     }
 }
 
-# تحديث رابط محمد اللحيدان الرسمي في everyayah
-RECITER_PROFILES["luhaidan"]["url"] = "https://everyayah.com/data/Mohammad_al_Tablaway_128kbps"
-RECITER_PROFILES["luhaidan"]["url"] = "https://everyayah.com/data/Muhammad_Al_Luhaidan_128kbps"
+DAILY_SLOTS = ["minshawi", "abdulbasit", "husary", "dosari", "qatami"]
 
-# ترتيب التوليد اليومي: فيديو مخصص لكل قارئ من الخمسة
-DAILY_SLOTS = ["minshawi", "abdulbasit", "husary", "dosari", "luhaidan"]
-
-# روائع مختارة لكل قارئ بما يناسب مدرسته الصوتية (سورة، أول آية، آخر آية، البروفايل، الوصف)
 CURATED_GEMS = [
     # --- 1. الشيخ محمد صديق المنشاوي ---
     (31, 12, 13, "minshawi_mujawwad", "مقام النهاوند - وصايا لقمان"),
@@ -181,17 +181,17 @@ CURATED_GEMS = [
     (99, 1, 8,    "dosari", "تلاوة خاشعة - سورة الزلزلة كاملة"),
     (102, 1, 8,   "dosari", "تلاوة خاشعة - سورة التكاثر كاملة"),
 
-    # --- 5. الشيخ محمد اللحيدان ---
-    (6, 59, 61,   "luhaidan", "تلاوة نجدية خاشعة - وعنده مفاتح الغيب"),
-    (10, 61, 64,  "luhaidan", "تلاوة خاشعة - ألا إن أولياء الله لا خوف عليهم"),
-    (18, 107, 110,"luhaidan", "تلاوة خاشعة - خواتيم سورة الكهف"),
-    (27, 60, 62,  "luhaidan", "تلاوة خاشعة - أمن يجيب المضطر إذا دعاه"),
-    (35, 29, 32,  "luhaidan", "تلاوة خاشعة - إن الذين يتلون كتاب الله"),
-    (41, 30, 32,  "luhaidan", "تلاوة خاشعة - إن الذين قالوا ربنا الله ثم استقاموا"),
-    (56, 88, 96,  "luhaidan", "تلاوة خاشعة - خواتيم سورة الواقعة"),
-    (69, 19, 29,  "luhaidan", "تلاوة خاشعة - فأما من أوتي كتابه بيمينه"),
-    (78, 31, 40,  "luhaidan", "تلاوة خاشعة - إن للمتقين مفازا"),
-    (91, 1, 15,   "luhaidan", "تلاوة خاشعة - سورة الشمس كاملة"),
+    # --- 5. الشيخ ناصر القطامي ---
+    (6, 59, 61,   "qatami", "تلاوة نجدية خاشعة - وعنده مفاتح الغيب"),
+    (10, 61, 64,  "qatami", "تلاوة خاشعة - ألا إن أولياء الله لا خوف عليهم"),
+    (18, 107, 110,"qatami", "تلاوة خاشعة - خواتيم سورة الكهف"),
+    (27, 60, 62,  "qatami", "تلاوة خاشعة - أمن يجيب المضطر إذا دعاه"),
+    (35, 29, 32,  "qatami", "تلاوة خاشعة - إن الذين يتلون كتاب الله"),
+    (41, 30, 32,  "qatami", "تلاوة خاشعة - إن الذين قالوا ربنا الله ثم استقاموا"),
+    (56, 88, 96,  "qatami", "تلاوة خاشعة - خواتيم سورة الواقعة"),
+    (69, 19, 29,  "qatami", "تلاوة خاشعة - فأما من أوتي كتابه بيمينه"),
+    (78, 31, 40,  "qatami", "تلاوة خاشعة - إن للمتقين مفازا"),
+    (91, 1, 15,   "qatami", "تلاوة خاشعة - سورة الشمس كاملة"),
 ]
 
 BG_QUERIES = [
@@ -274,10 +274,11 @@ def get_audio_duration(file_path):
 
 
 def analyze_ending_quality(file_path, dur, reciter_id="minshawi"):
-    """يفحص نهاية الآية صوتياً بما يناسب مدرسة القارئ (وقفة نفس + مدّ أو ذروة خشوع)."""
+    """يفحص نهاية الآية صوتياً مع مراعاة صدى الحرم للتسجيلات الحية."""
+    noise_db = "-27dB" if reciter_id in ("dosari", "qatami") else "-33dB"
     cmd = [
         "ffmpeg", "-hide_banner", "-sseof", "-3.4", "-i", file_path,
-        "-af", "silencedetect=noise=-34dB:d=0.18,volumedetect",
+        "-af", f"silencedetect=noise={noise_db}:d=0.16,volumedetect",
         "-f", "null", "-"
     ]
     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -288,12 +289,12 @@ def analyze_ending_quality(file_path, dur, reciter_id="minshawi"):
     starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", err)]
 
     tail_silence = 0.0
-    if ends and (clip_len - ends[-1]) <= 0.16:
+    if ends and (clip_len - ends[-1]) <= 0.18:
         if starts and starts[-1] <= ends[-1]:
-            tail_silence = max(0.18, ends[-1] - starts[-1])
+            tail_silence = max(0.16, ends[-1] - starts[-1])
         else:
-            tail_silence = 0.25
-    elif starts and len(starts) > len(ends) and (clip_len - starts[-1]) >= 0.18:
+            tail_silence = 0.24
+    elif starts and len(starts) > len(ends) and (clip_len - starts[-1]) >= 0.16:
         tail_silence = clip_len - starts[-1]
 
     if tail_silence <= 0.0:
@@ -307,16 +308,13 @@ def analyze_ending_quality(file_path, dur, reciter_id="minshawi"):
         max_v = float(max_m.group(1))
         spread = max_v - mean_v
         if reciter_id in ("minshawi", "abdulbasit"):
-            # مكافأة المدّ الممتلئ قبل القفلة
             if mean_v > -23.0 and spread < 14.0:
                 style_bonus = min(3.2, (14.0 - spread) * 0.28)
-        elif reciter_id in ("dosari", "luhaidan"):
-            # مكافأة التباين العاطفي والهدوء الواضح بعد الذروة
-            if tail_silence >= 0.30 and mean_v > -26.0:
+        elif reciter_id in ("dosari", "qatami"):
+            if tail_silence >= 0.25 and mean_v > -26.0:
                 style_bonus = min(3.0, tail_silence * 4.5)
         else:
-            # الحصري: مكافأة وضوح الوقفة وانضباطها
-            if tail_silence >= 0.24:
+            if tail_silence >= 0.22:
                 style_bonus = 2.2
 
     cadence_score = min(4.0, tail_silence * 6.0) + style_bonus
@@ -477,7 +475,7 @@ def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
         audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
         audio_path = os.path.join(WORK_DIR, f"{profile_key}_{surah:03d}_{ayah:03d}.mp3")
         try:
-            r = requests.get(audio_url, timeout=15)
+            r = requests.get(audio_url, timeout=12)
             if r.status_code != 200:
                 return None
             with open(audio_path, "wb") as f:
@@ -502,7 +500,7 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_se
     candidates = []
     total_audio_dur = 0.0
 
-    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 20) + 1):
+    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 16) + 1):
         key = f"{profile_key}:{surah}:{ayah}"
         if key in used_set:
             break
@@ -510,7 +508,7 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_se
         audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
         audio_path = os.path.join(WORK_DIR, f"{profile_key}_{surah:03d}_{ayah:03d}.mp3")
         try:
-            r = requests.get(audio_url, timeout=15)
+            r = requests.get(audio_url, timeout=12)
             if r.status_code != 200:
                 break
             with open(audio_path, "wb") as f:
@@ -783,13 +781,29 @@ def render_video(surah_num, surah_name, ayahs_data, profile_key, history, label=
     }
 
 
+def is_profile_online(profile_key):
+    url = f"{RECITER_PROFILES[profile_key]['url']}/001001.mp3"
+    try:
+        r = requests.head(url, timeout=8)
+        return r.status_code == 200
+    except Exception:
+        return False
+
+
 def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allow_reset=True):
     used_set = set(history["used_ayahs"])
+
+    reciter_profiles = [
+        k for k, v in RECITER_PROFILES.items()
+        if v["reciter_id"] == target_reciter and is_profile_online(k)
+    ]
+    if not reciter_profiles:
+        raise RuntimeError(f"مصدر الصوت غير متاح حالياً للقارئ: {target_reciter}")
 
     # 1. البحث أولاً في روائع القارئ المحدد
     reciter_gems = [
         g for g in CURATED_GEMS
-        if RECITER_PROFILES[g[3]]["reciter_id"] == target_reciter
+        if g[3] in reciter_profiles
         and f"{g[3]}:{g[0]}:{g[1]}" not in used_set
     ]
     random.shuffle(reciter_gems)
@@ -807,14 +821,11 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
                 ayahs_data, profile_key, history, label=label
             )
 
-    # 2. الانتقال للتوليد اللانهائي في كامل المصحف ببروفايلات هذا القارئ
-    reciter_profiles = [
-        k for k, v in RECITER_PROFILES.items() if v["reciter_id"] == target_reciter
-    ]
+    # 2. الانتقال للتوليد التلقائي السريع (بحد أقصى 25 محاولة ذكية)
     random.shuffle(reciter_profiles)
-
     all_surahs = list(surahs_list)
     random.shuffle(all_surahs)
+    attempts = 0
 
     for s_info in all_surahs:
         surah_num = s_info["number"]
@@ -822,10 +833,13 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
         candidate_starts = list(range(1, max_ayahs + 1))
         random.shuffle(candidate_starts)
 
-        for start_ayah in candidate_starts[:18]:
+        for start_ayah in candidate_starts[:4]:
             for profile_key in reciter_profiles:
                 if f"{profile_key}:{surah_num}:{start_ayah}" in used_set:
                     continue
+                attempts += 1
+                if attempts > 25:
+                    break
                 if os.path.exists(WORK_DIR):
                     shutil.rmtree(WORK_DIR)
                 os.makedirs(WORK_DIR, exist_ok=True)
@@ -837,6 +851,10 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
                         surah_num, s_info["name"],
                         ayahs_data, profile_key, history
                     )
+            if attempts > 25:
+                break
+        if attempts > 25:
+            break
 
     if allow_reset and history["used_ayahs"]:
         print("🔄 اكتملت الدورة! جاري تجديد السجل تلقائياً...")
@@ -859,6 +877,7 @@ def run_daily_batch():
     batch = []
 
     for idx, reciter_id in enumerate(DAILY_SLOTS[:DAILY_LIMIT], start=1):
+        print(f"⏳ [{idx}/{DAILY_LIMIT}] جاري تجهيز تلاوة: {reciter_id}...")
         try:
             clip_info = select_and_build_clip(surahs_map, surahs_list, history, reciter_id)
             batch.append(clip_info)
