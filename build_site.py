@@ -1,12 +1,53 @@
 import os
 import json
 import time
+from PIL import Image, ImageDraw
 import daily_agent
 
 os.makedirs("docs/videos", exist_ok=True)
 daily_agent.OUTPUT_DIR = os.path.abspath("docs/videos")
 daily_agent.BATCH_FILE = os.path.abspath("docs/batch.json")
 daily_agent.run_daily_batch()
+
+
+def build_pwa_assets():
+    # توليد أيقونة تطبيق زمردية وذهبية (512x512)
+    size = 512
+    c = size // 2
+    img = Image.new("RGBA", (size, size), "#0b1a17")
+    draw = ImageDraw.Draw(img)
+
+    r1 = 152
+    r2 = 215
+    sq1 = [(c - r1, c - r1), (c + r1, c - r1), (c + r1, c + r1), (c - r1, c + r1)]
+    sq2 = [(c, c - r2), (c + r2, c), (c, c + r2), (c - r2, c)]
+    draw.polygon(sq1, outline="#d9b45a", width=14)
+    draw.polygon(sq2, outline="#d9b45a", width=14)
+    draw.ellipse((c - 86, c - 86, c + 86, c + 86), fill="#0b1a17", outline="#d9b45a", width=12)
+    draw.ellipse((c - 22, c - 22, c + 22, c + 22), fill="#d9b45a")
+    img.save("docs/icon.png")
+
+    manifest = {
+        "name": "تلاوات المنشاوي",
+        "short_name": "المنشاوي",
+        "start_url": "./",
+        "display": "standalone",
+        "background_color": "#0b1a17",
+        "theme_color": "#0b1a17",
+        "icons": [
+            {
+                "src": "icon.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any maskable"
+            }
+        ]
+    }
+    with open("docs/manifest.json", "w", encoding="utf-8") as mf:
+        json.dump(manifest, mf, ensure_ascii=False, indent=2)
+
+
+build_pwa_assets()
 
 b = []
 if os.path.exists(daily_agent.BATCH_FILE):
@@ -31,6 +72,13 @@ html = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="المنشاوي">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
 <title>تلاوات المنشاوي</title>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
