@@ -1,39 +1,41 @@
 import os
 import json
-import time
+import html
+import shutil
+from datetime import datetime
 from PIL import Image, ImageDraw
 import daily_agent
 
-os.makedirs("docs/videos", exist_ok=True)
-daily_agent.OUTPUT_DIR = os.path.abspath("docs/videos")
-daily_agent.BATCH_FILE = os.path.abspath("docs/batch.json")
-daily_agent.run_daily_batch()
+DOCS_DIR = "docs"
+VIDEOS_WEB_DIR = os.path.join(DOCS_DIR, "videos")
 
 
 def build_pwa_assets():
-    # توليد أيقونة تطبيق زمردية وذهبية (512x512)
+    os.makedirs(DOCS_DIR, exist_ok=True)
+    icon_path = os.path.join(DOCS_DIR, "icon.png")
+
     size = 512
-    c = size // 2
-    img = Image.new("RGBA", (size, size), "#0b1a17")
+    img = Image.new("RGBA", (size, size), (15, 23, 42, 255))
     draw = ImageDraw.Draw(img)
 
-    r1 = 152
-    r2 = 215
-    sq1 = [(c - r1, c - r1), (c + r1, c - r1), (c + r1, c + r1), (c - r1, c + r1)]
-    sq2 = [(c, c - r2), (c + r2, c), (c, c + r2), (c - r2, c)]
-    draw.polygon(sq1, outline="#d9b45a", width=14)
-    draw.polygon(sq2, outline="#d9b45a", width=14)
-    draw.ellipse((c - 86, c - 86, c + 86, c + 86), fill="#0b1a17", outline="#d9b45a", width=12)
-    draw.ellipse((c - 22, c - 22, c + 22, c + 22), fill="#d9b45a")
-    img.save("docs/icon.png")
+    draw.rounded_rectangle([24, 24, size - 24, size - 24], radius=110, fill=(16, 185, 129, 255))
+    draw.rounded_rectangle([42, 42, size - 42, size - 42], radius=95, fill=(15, 23, 42, 255))
+
+    cx, cy = size // 2, size // 2 - 15
+    draw.ellipse([cx - 125, cy - 125, cx + 125, cy + 125], fill=(245, 158, 11, 255))
+    draw.ellipse([cx - 88, cy - 142, cx + 142, cy + 88], fill=(15, 23, 42, 255))
+    draw.polygon([(cx + 68, cy - 45), (cx + 80, cy - 18), (cx + 108, cy - 18), (cx + 85, cy), (cx + 94, cy + 28), (cx + 68, cy + 12), (cx + 42, cy + 28), (cx + 51, cy), (cx + 28, cy - 18), (cx + 56, cy - 18)], fill=(245, 158, 11, 255))
+
+    img.save(icon_path)
 
     manifest = {
-        "name": "تلاوات المنشاوي",
-        "short_name": "المنشاوي",
+        "name": "روائع التلاوات الخاشعة",
+        "short_name": "تلاوات خاشعة",
         "start_url": "./",
         "display": "standalone",
-        "background_color": "#0b1a17",
-        "theme_color": "#0b1a17",
+        "background_color": "#0f172a",
+        "theme_color": "#0f172a",
+        "orientation": "portrait",
         "icons": [
             {
                 "src": "icon.png",
@@ -43,260 +45,258 @@ def build_pwa_assets():
             }
         ]
     }
-    with open("docs/manifest.json", "w", encoding="utf-8") as mf:
-        json.dump(manifest, mf, ensure_ascii=False, indent=2)
+    with open(os.path.join(DOCS_DIR, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
 
 
-build_pwa_assets()
+def generate_html(batch_items):
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    cards_html = []
 
-b = []
-if os.path.exists(daily_agent.BATCH_FILE):
-    with open(daily_agent.BATCH_FILE, encoding="utf-8") as f:
-        b = json.load(f)
-for x in b:
-    x["filename"] = os.path.basename(x["file_path"])
+    for idx, item in enumerate(batch_items, start=1):
+        video_filename = os.path.basename(item["file_path"])
+        rel_video_path = f"videos/{video_filename}"
+        reciter_id = html.escape(item.get("reciter_id", "minshawi"))
+        reciter_name = html.escape(item.get("reciter_name", "الشيخ محمد صديق المنشاوي"))
+        reciter_short = html.escape(item.get("reciter_short", "المنشاوي"))
+        surah = html.escape(item["surah_name"])
+        ayah_range = html.escape(item["ayah_range"])
+        style = html.escape(item["style"])
+        duration = item["duration"]
+        caption_escaped = html.escape(item["caption"])
 
-if b:
-    valid_files = {x["filename"] for x in b}
-    for fname in os.listdir("docs/videos"):
-        if fname not in valid_files:
-            try:
-                os.remove(os.path.join("docs/videos", fname))
-            except OSError:
-                pass
+        cards_html.append(f"""
+        <div class="card" id="card-{idx}" data-reciter="{reciter_id}">
+            <div class="card-header">
+                <div>
+                    <div class="reciter-badge">🎙️ {reciter_name}</div>
+                    <div class="title">{idx}. {surah} ({ayah_range})</div>
+                </div>
+                <span class="badge">{style} • {duration}ث</span>
+            </div>
+            <video controls playsinline preload="auto" src="{rel_video_path}" onplay="markSelected('card-{idx}')"></video>
+            <div class="caption-box" id="cap-{idx}">{caption_escaped}</div>
+            <div class="actions">
+                <button class="btn btn-tiktok" onclick="shareToTikTok('card-{idx}', '{rel_video_path}', '{video_filename}', 'cap-{idx}', this)">
+                    🎵 نشر على تيك توك + نسخ الوصف
+                </button>
+                <a class="btn btn-download" href="{rel_video_path}" download="{video_filename}" onclick="markSelected('card-{idx}')">
+                    ⬇️ حفظ
+                </a>
+                <button class="btn btn-copy" onclick="copyCaption('card-{idx}', 'cap-{idx}', this)">
+                    📋 نسخ
+                </button>
+            </div>
+        </div>
+        """)
 
-dj = json.dumps(b, ensure_ascii=False).replace("</", "<\\/")
-
-html = """<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1a17">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="المنشاوي">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
-<title>تلاوات المنشاوي</title>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--bg:#eef3ef;--card:#fff;--ink:#11261f;--soft:#4d655b;--line:#c3d3ca;--accent:#14543f;--on:#fff;--mark:#806012}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1a17;--card:#122521;--ink:#f1eee3;--soft:#9db4ab;--line:#2b473f;--accent:#d9b45a;--on:#1a1606;--mark:#d9b45a}}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Tajawal,system-ui,sans-serif;padding-block-end:env(safe-area-inset-bottom)}
-header{text-align:center;padding:calc(16px + env(safe-area-inset-top)) 16px 0}
-h1{margin:0;font:700 1.9rem/1.6 Amiri,serif}
-header p,.meta,#count{margin:0;color:var(--soft);font-size:.9rem}
-nav{position:sticky;top:0;z-index:2;background:var(--bg);border-block-end:1px solid var(--line);text-align:center;padding:env(safe-area-inset-top) 8px 8px}
-#marks{display:flex;justify-content:center;gap:8px;padding-block:4px}
-.mark{min-width:52px;min-height:48px;padding:2px 10px;border:1.5px solid transparent;border-radius:14px;background:none;color:var(--soft);font:700 1.85rem/1.2 Amiri,serif;cursor:pointer;transition:all .2s ease}
-.mark:hover{border-color:var(--line);color:var(--ink)}
-.mark.on{color:var(--mark);border-color:color-mix(in srgb,var(--mark) 45%,transparent)}
-.mark.active{background:var(--mark);color:var(--on);border-color:var(--mark);box-shadow:0 4px 14px rgba(217,180,90,.35);transform:scale(1.06)}
-main{max-width:1100px;margin-inline:auto;padding:20px 16px;display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}
-.tip{grid-column:1/-1;margin:0;text-align:center;color:var(--soft)}
-article{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:12px;scroll-margin-top:110px;transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease}
-article.done{border-color:color-mix(in srgb,var(--mark) 65%,transparent)}
-article.active{border-color:var(--mark);box-shadow:0 0 0 3px var(--mark),0 14px 32px rgba(217,180,90,.25);transform:translateY(-4px)}
-video{display:block;width:100%;aspect-ratio:9/16;max-height:62vh;object-fit:contain;background:#000;border-radius:10px}
-h2{margin:8px 0 0;font:700 1.45rem/1.8 Amiri,serif}
-textarea{width:100%;margin-block:10px;padding:10px;resize:vertical;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;font:inherit;font-size:.9rem}
-.act{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 .9rem Tajawal,system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;transition:transform .15s}
-.act:hover{border-color:var(--mark)}
-.act:active{transform:scale(.97)}
-.sh{width:100%;min-height:54px;font-size:1.05rem;background:var(--accent);border-color:var(--accent);color:var(--on)}
-.sh.wait{opacity:.65}
-.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-block-start:8px}
-.done .tg{border-color:var(--mark);color:var(--mark)}
-:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.act,.mark,article{transition:none}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="تلاوات خاشعة">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+    <title>روائع التلاوات الخاشعة - {today_str}</title>
+    <style>
+        * {{ box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }}
+        body {{
+            margin: 0; padding: 14px; background: #0f172a; color: #f8fafc;
+            max-width: 540px; margin-inline: auto; padding-bottom: 40px;
+        }}
+        header {{
+            text-align: center; padding: 12px 0 10px;
+        }}
+        header h1 {{ margin: 0; font-size: 1.25rem; color: #38bdf8; }}
+        header p {{ margin: 5px 0 0; font-size: 0.85rem; color: #94a3b8; }}
+        .tabs {{
+            display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 14px;
+            scrollbar-width: none; position: sticky; top: 0; background: #0f172a; z-index: 10;
+        }}
+        .tabs::-webkit-scrollbar {{ display: none; }}
+        .tab-btn {{
+            flex: 0 0 auto; padding: 8px 14px; border-radius: 20px;
+            border: 1px solid #334155; background: #1e293b; color: #cbd5e1;
+            font-size: 0.83rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+        }}
+        .tab-btn.active {{
+            background: #10b981; color: #052e16; border-color: #10b981;
+        }}
+        .card {{
+            background: #1e293b; border-radius: 16px; padding: 14px; margin-bottom: 18px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.35); border: 2px solid #334155;
+            transition: all 0.25s ease;
+        }}
+        .card.hidden {{ display: none; }}
+        .card.selected {{
+            border-color: #10b981;
+            background: #162a2d;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25), 0 8px 22px rgba(0,0,0,0.45);
+        }}
+        .card-header {{
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px;
+        }}
+        .reciter-badge {{
+            font-size: 0.82rem; font-weight: 700; color: #fbbf24; margin-bottom: 3px;
+        }}
+        .title {{ font-weight: 700; font-size: 1.02rem; color: #f1f5f9; }}
+        .badge {{
+            background: #0284c7; color: #fff; font-size: 0.72rem;
+            padding: 4px 9px; border-radius: 20px; font-weight: 600; white-space: nowrap;
+        }}
+        video {{
+            width: 100%; border-radius: 12px; background: #000;
+            max-height: 440px; display: block;
+        }}
+        .caption-box {{
+            background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+            padding: 10px; margin: 10px 0; font-size: 0.86rem; line-height: 1.5;
+            white-space: pre-wrap; color: #cbd5e1;
+        }}
+        .actions {{ display: flex; gap: 8px; flex-wrap: wrap; }}
+        .btn {{
+            flex: 1 1 auto; text-align: center; padding: 11px 10px; border-radius: 10px;
+            font-weight: 700; font-size: 0.88rem; text-decoration: none;
+            border: none; cursor: pointer; display: inline-flex; align-items: center;
+            justify-content: center; gap: 5px;
+        }}
+        .btn-tiktok {{ flex: 1 1 100%; background: #10b981; color: #052e16; font-size: 0.95rem; }}
+        .btn-download {{ background: #3b82f6; color: #fff; }}
+        .btn-copy {{ background: #475569; color: #f8fafc; }}
+        .btn:active {{ transform: scale(0.98); }}
+    </style>
 </head>
 <body>
-<header>
-  <h1>تلاوات المنشاوي</h1>
-  <p>آخر تحديث: <span id="when"></span></p>
-</header>
-<nav aria-label="فيديوهات اليوم">
-  <div id="marks"></div>
-  <p id="count" aria-live="polite"></p>
-</nav>
-<main id="list">
-  <p class="tip">اضغط «نشر على تيك توك»، اختر TikTok من قائمة المشاركة، والصق الوصف.</p>
-</main>
-<script id="bdata" type="application/json">__DATA__</script>
-<script>
-const B = JSON.parse(document.getElementById("bdata").textContent);
-const C = {}, P = {};
-const $ = id => document.getElementById(id);
-const SHARE = "نشر على تيك توك";
-let done = {};
-try { done = JSON.parse(localStorage.getItem("published")) || {}; } catch (e) {}
+    <header>
+        <h1>🌙 روائع التلاوات الخاشعة</h1>
+        <p>دفعة اليوم: {today_str} ({len(batch_items)} قراء مميزين)</p>
+    </header>
 
-$("when").textContent = new Date(__BUILT__).toLocaleString("ar", {weekday:"long", day:"numeric", month:"long", hour:"numeric", minute:"2-digit"});
-
-function selectCard(i, scroll = true) {
-  document.querySelectorAll(".mark").forEach((el, idx) => {
-    const isAct = idx === i;
-    el.classList.toggle("active", isAct);
-    el.setAttribute("aria-current", isAct ? "true" : "false");
-  });
-  document.querySelectorAll("article").forEach((el, idx) => {
-    el.classList.toggle("active", idx === i);
-  });
-  if (scroll && $("card-" + i)) {
-    $("card-" + i).scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-}
-
-B.forEach((v, i) => {
-  $("list").insertAdjacentHTML("beforeend", `
-  <article id="card-${i}" data-idx="${i}">
-    <video controls playsinline preload="metadata" src="videos/${v.filename}#t=0.5"></video>
-    <h2>${v.surah_name}</h2>
-    <p class="meta">${v.style}</p>
-    <p class="meta">الآيات ${v.ayah_range}، المدة ${Math.round(v.duration)} ثانية</p>
-    <label class="sr" for="txt-${i}">وصف الفيديو</label>
-    <textarea id="txt-${i}" rows="4" readonly></textarea>
-    <button id="btn-${i}" class="act sh wait">جاري التجهيز…</button>
-    <div class="row">
-      <button class="act cp">نسخ الوصف</button>
-      <a class="act" href="videos/${v.filename}" download="${v.filename}">حفظ الفيديو</a>
-      <button class="act tg"></button>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="filterReciter('all', this)">الكل ({len(batch_items)})</button>
+        <button class="tab-btn" onclick="filterReciter('minshawi', this)">المنشاوي</button>
+        <button class="tab-btn" onclick="filterReciter('abdulbasit', this)">عبد الباسط</button>
+        <button class="tab-btn" onclick="filterReciter('husary', this)">الحصري</button>
+        <button class="tab-btn" onclick="filterReciter('dosari', this)">الدوسري</button>
+        <button class="tab-btn" onclick="filterReciter('luhaidan', this)">اللحيدان</button>
     </div>
-  </article>`);
-  const card = $("card-" + i);
-  $("txt-" + i).value = v.caption;
-  $("btn-" + i).onclick = e => { selectCard(i, false); sh(i, e.currentTarget); };
-  card.querySelector(".cp").onclick = e => { selectCard(i, false); cp(i, e.currentTarget); };
-  card.querySelector(".tg").onclick = () => { selectCard(i, false); toggle(v.id); };
 
-  const m = document.createElement("button");
-  m.className = "mark";
-  m.textContent = "۝" + (i + 1).toLocaleString("ar-EG");
-  m.setAttribute("aria-label", "الفيديو " + (i + 1) + ": " + v.surah_name);
-  m.onclick = () => selectCard(i, true);
-  $("marks").append(m);
-});
+    {''.join(cards_html)}
 
-if (!B.length) $("list").innerHTML = '<p class="tip">لا توجد فيديوهات في هذه الدفعة. شغّل التوليد من جديد ثم حدّث الصفحة.</p>';
+    <script>
+        function filterReciter(reciterId, btn) {{
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.card').forEach(card => {{
+                if (reciterId === 'all' || card.dataset.reciter === reciterId) {{
+                    card.classList.remove('hidden');
+                }} else {{
+                    card.classList.add('hidden');
+                }}
+            }});
+        }}
 
-function paint() {
-  let n = 0;
-  B.forEach((v, i) => {
-    const d = !!done[v.id];
-    if (d) n++;
-    $("card-" + i).classList.toggle("done", d);
-    $("marks").children[i].classList.toggle("on", d);
-    const t = $("card-" + i).querySelector(".tg");
-    t.textContent = d ? "✓ منشور" : "علّم كمنشور";
-    t.setAttribute("aria-pressed", d);
-  });
-  $("count").textContent = B.length ? "نشرت " + n + " من " + B.length : "";
-}
+        function markSelected(cardId) {{
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+            const card = document.getElementById(cardId);
+            if (card) card.classList.add('selected');
+        }}
 
-function toggle(id) {
-  if (done[id]) delete done[id]; else done[id] = true;
-  try { localStorage.setItem("published", JSON.stringify(done)); } catch (e) {}
-  paint();
-}
+        async function copyTextSafe(text) {{
+            try {{
+                await navigator.clipboard.writeText(text);
+            }} catch (e) {{
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }}
+        }}
 
-function markDone(id) {
-  if (!done[id]) {
-    done[id] = true;
-    try { localStorage.setItem("published", JSON.stringify(done)); } catch (e) {}
-    paint();
-  }
-}
+        async function copyCaption(cardId, elemId, btn) {{
+            markSelected(cardId);
+            const text = document.getElementById(elemId).innerText;
+            await copyTextSafe(text);
+            const orig = btn.innerText;
+            btn.innerText = '✅ تم النسخ';
+            setTimeout(() => btn.innerText = orig, 2000);
+        }}
 
-function copyGuaranteed(i) {
-  const ta = $("txt-" + i);
-  const text = B[i].caption;
-  let ok = false;
-  if (ta) {
-    ta.focus({preventScroll: true});
-    ta.select();
-    ta.setSelectionRange(0, 99999);
-    try { ok = document.execCommand("copy"); } catch (e) {}
-    window.getSelection()?.removeAllRanges();
-  }
-  if (!ok && navigator.clipboard) {
-    navigator.clipboard.writeText(text).catch(() => {});
-    ok = true;
-  }
-  return ok;
-}
+        async function shareToTikTok(cardId, videoUrl, fileName, capId, btn) {{
+            markSelected(cardId);
+            const orig = btn.innerText;
+            const captionText = document.getElementById(capId).innerText;
+            await copyTextSafe(captionText);
 
-function preloadOne(i) {
-  if (C[i]) return Promise.resolve();
-  return P[i] || (P[i] = (async () => {
-    const btn = $("btn-" + i);
-    try {
-      const r = await fetch("videos/" + B[i].filename);
-      if (!r.ok) { btn.textContent = "الفيديو غير متوفر"; return; }
-      const bl = await r.blob();
-      C[i] = new File([bl], B[i].filename, { type: "video/mp4" });
-      btn.classList.remove("wait");
-      btn.textContent = SHARE;
-    } catch (e) {
-      btn.textContent = "تعذر التجهيز، اضغط للمحاولة";
-    } finally {
-      delete P[i];
-    }
-  })());
-}
+            btn.innerText = '⏳ جاري تجهيز الفيديو...';
+            try {{
+                const resp = await fetch(videoUrl);
+                const blob = await resp.blob();
+                const file = new File([blob], fileName, {{ type: 'video/mp4' }});
 
-function cp(i, b) {
-  b.textContent = copyGuaranteed(i) ? "✓ انتسخ" : "تعذر النسخ";
-  setTimeout(() => b.textContent = "نسخ الوصف", 2000);
-}
+                if (navigator.canShare && navigator.canShare({{ files: [file] }})) {{
+                    await navigator.share({{
+                        files: [file],
+                        title: 'تلاوة خاشعة',
+                        text: captionText
+                    }});
+                    btn.innerText = '✅ تم النسخ والمشاركة';
+                    setTimeout(() => btn.innerText = orig, 2500);
+                    return;
+                }}
+            }} catch (err) {{
+                if (err && err.name === 'AbortError') {{
+                    btn.innerText = orig;
+                    return;
+                }}
+            }}
 
-async function sh(i, b) {
-  copyGuaranteed(i);
-  if (!C[i]) {
-    b.textContent = "لحظة، يجهز…";
-    await preloadOne(i);
-    if (C[i]) b.textContent = "انتسخ الوصف، اضغط للمشاركة";
-    return;
-  }
-  b.textContent = "انتسخ الوصف، جاري المشاركة";
-  if (navigator.canShare && navigator.canShare({ files: [C[i]] })) {
-    try {
-      await navigator.share({ files: [C[i]] });
-      markDone(B[i].id);
-      b.textContent = SHARE;
-      return;
-    } catch (e) {
-      if (e.name === "AbortError") { b.textContent = SHARE; return; }
-    }
-  }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(C[i]);
-  a.download = B[i].filename;
-  a.click();
-  markDone(B[i].id);
-  b.textContent = "انحفظ الفيديو وانتسخ الوصف";
-}
-
-document.addEventListener("play", e => {
-  document.querySelectorAll("video").forEach(x => { if (x !== e.target) x.pause(); });
-  const card = e.target.closest("article");
-  if (card && card.dataset.idx !== undefined) {
-    selectCard(Number(card.dataset.idx), false);
-  }
-}, true);
-
-paint();
-(async () => {
-  for (let i = 0; i < B.length; i++) await preloadOne(i);
-})();
-</script>
+            const a = document.createElement('a');
+            a.href = videoUrl;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            btn.innerText = '✅ تم نسخ الوصف وحفظ الفيديو';
+            setTimeout(() => btn.innerText = orig, 3000);
+        }}
+    </script>
 </body>
-</html>""".replace("__BUILT__", str(int(time.time() * 1000))).replace("__DATA__", dj)
+</html>"""
 
-with open("docs/index.html", "w", encoding="utf-8") as f:
-    f.write(html)
+    os.makedirs(DOCS_DIR, exist_ok=True)
+    with open(os.path.join(DOCS_DIR, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+
+
+def main():
+    daily_agent.run_daily_batch()
+
+    if not os.path.exists(daily_agent.BATCH_FILE):
+        raise RuntimeError("لم يتم العثور على pending_batch.json بعد التشغيل.")
+
+    with open(daily_agent.BATCH_FILE, "r", encoding="utf-8") as f:
+        batch = json.load(f)
+
+    if os.path.exists(VIDEOS_WEB_DIR):
+        shutil.rmtree(VIDEOS_WEB_DIR)
+    os.makedirs(VIDEOS_WEB_DIR, exist_ok=True)
+
+    for item in batch:
+        src = item["file_path"]
+        dst = os.path.join(VIDEOS_WEB_DIR, os.path.basename(src))
+        shutil.copy2(src, dst)
+
+    build_pwa_assets()
+    generate_html(batch)
+    print(f"🌐 تم بناء التطبيق وتحديث القائمة لـ {len(batch)} قراء بنجاح!")
+
+
+if __name__ == "__main__":
+    main()
