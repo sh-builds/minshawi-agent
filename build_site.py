@@ -54,22 +54,42 @@ def build_pwa_assets():
         json.dump(manifest, f, ensure_ascii=False, indent=2)
 
 
-def prepare_video(src):
-    """ينسخ الفيديو الجاهز ويولّد صورة غلاف واضحة عند الثانية الثانية."""
-    name = os.path.basename(src)
-    dst = os.path.join(VIDEOS_WEB_DIR, name)
-    shutil.copy2(src, dst)
+def prepare_media(item):
+    """ينسخ الفيديو وملف الصوت MP3 إلى مجلد الويب ويولّد صورة غلاف واضحة."""
+    src_video = item["file_path"]
+    base_name = os.path.splitext(os.path.basename(src_video))[0]
+    dst_video = os.path.join(VIDEOS_WEB_DIR, f"{base_name}.mp4")
+    shutil.copy2(src_video, dst_video)
+
     ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        return None
-    poster = os.path.splitext(name)[0] + ".jpg"
-    poster_path = os.path.join(VIDEOS_WEB_DIR, poster)
-    subprocess.run([
-        ffmpeg, "-y", "-loglevel", "error",
-        "-ss", "2", "-i", dst, "-frames:v", "1",
-        "-vf", "scale=540:-2", "-q:v", "4", poster_path
-    ])
-    return poster if os.path.exists(poster_path) else None
+    src_audio = item.get("audio_path") or os.path.splitext(src_video)[0] + ".mp3"
+    dst_audio = os.path.join(VIDEOS_WEB_DIR, f"{base_name}.mp3")
+    audio_file = None
+
+    if os.path.exists(src_audio):
+        shutil.copy2(src_audio, dst_audio)
+        audio_file = f"{base_name}.mp3"
+    elif ffmpeg:
+        subprocess.run([
+            ffmpeg, "-y", "-loglevel", "error",
+            "-i", dst_video, "-vn", "-c:a", "libmp3lame", "-b:a", "192k", dst_audio
+        ])
+        if os.path.exists(dst_audio):
+            audio_file = f"{base_name}.mp3"
+
+    poster_file = None
+    if ffmpeg:
+        poster = f"{base_name}.jpg"
+        poster_path = os.path.join(VIDEOS_WEB_DIR, poster)
+        subprocess.run([
+            ffmpeg, "-y", "-loglevel", "error",
+            "-ss", "2", "-i", dst_video, "-frames:v", "1",
+            "-vf", "scale=540:-2", "-q:v", "4", poster_path
+        ])
+        if os.path.exists(poster_path):
+            poster_file = poster
+
+    return poster_file, audio_file
 
 
 PAGE = """<!DOCTYPE html>
@@ -111,13 +131,15 @@ h2{margin:0;font:700 1.4rem/1.5 'Aref Ruqaa',serif}
 video{display:block;width:100%;aspect-ratio:9/16;max-height:68vh;object-fit:contain;background:#000;border-radius:12px}
 summary{cursor:pointer;padding:11px 4px;font-size:.85rem;color:var(--muted)}
 .cap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.7;padding:0 4px 12px}
-.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-button,.btn{display:flex;align-items:center;justify-content:center;min-height:46px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:700 .82rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button,.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:700 .82rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 button:hover,.btn:hover{border-color:var(--gold)}
 button:active,.btn:active{transform:scale(.98)}
 button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .share{grid-column:1/-1;min-height:54px;font-size:1rem;background:var(--gold);color:var(--ink)}
+.mp3{border-color:rgba(224,184,102,.42);color:var(--gold);background:rgba(224,184,102,.08)}
+.mp3 svg{flex:none;width:17px;height:17px}
 nav button{flex:none;min-height:44px;padding-inline:16px;border-radius:99px}
 nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .done .mark{background:var(--teal);color:var(--ink)}
@@ -242,6 +264,8 @@ paint();
 </body>
 </html>"""
 
+MP3_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+
 
 def generate_html(batch_items):
     version = str(int(time.time()))
@@ -259,6 +283,12 @@ def generate_html(batch_items):
         else:
             video = f'src="{url}#t=0.5" preload="metadata"'
 
+        mp3_btn = ""
+        if item.get("audio_web"):
+            mp3_name = item["audio_web"]
+            mp3_url = f"videos/{quote(mp3_name)}?v={version}"
+            mp3_btn = f'<a class="btn mp3" href="{mp3_url}" download="{html.escape(mp3_name)}" title="تحميل الصوت MP3">{MP3_ICON}<span>حفظ MP3</span></a>'
+
         cards.append(f"""
 <article class="card" data-reciter="{html.escape(rid)}" data-name="{html.escape(name)}" data-url="{url}">
   <div class="head">
@@ -272,8 +302,9 @@ def generate_html(batch_items):
   <details><summary>وصف المنشور</summary><div class="cap">{html.escape(item["caption"])}</div></details>
   <div class="btns">
     <button class="share" data-act="share">مشاركة ونشر</button>
-    <button data-act="copy">نسخ الوصف</button>
     <a class="btn" href="{url}" download="{html.escape(name)}">حفظ الفيديو</a>
+    {mp3_btn}
+    <button data-act="copy">نسخ الوصف</button>
     <button class="mark" data-act="mark">علّمه منشور</button>
   </div>
 </article>""")
@@ -308,11 +339,11 @@ def main():
     os.makedirs(VIDEOS_WEB_DIR, exist_ok=True)
 
     for item in batch:
-        item["poster"] = prepare_video(item["file_path"])
+        item["poster"], item["audio_web"] = prepare_media(item)
 
     build_pwa_assets()
     generate_html(batch)
-    print(f"🌐 تم بناء التطبيق وتحديث القائمة لـ {len(batch)} قراء بنجاح!")
+    print(f"🌐 تم بناء التطبيق وتحديث القائمة مع الصوتيات MP3 لـ {len(batch)} قراء بنجاح!")
 
 
 if __name__ == "__main__":
