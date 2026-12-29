@@ -247,7 +247,6 @@ def detect_basmala_split(surah, profile_key, wav_path=None, total_dur=0.0):
     ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", res.stderr or "")]
 
     for s_t, e_t in zip(starts, ends):
-        # البسملة تستغرق عادة بين 2.2 و 8.0 ثوانٍ يليها سكتة نفس واضحة قبل الآية الأولى
         if 2.2 <= s_t <= 8.0 and (total_dur - e_t) >= 1.5:
             return round((s_t + e_t) / 2.0, 3)
 
@@ -954,12 +953,17 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     num_segs = len(visual_segments)
     num_ayahs = len(timed_items)
 
-    output_filename = f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}.mp4"
+    base_stem = f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}"
+    output_filename = f"{base_stem}.mp4"
+    audio_filename = f"{base_stem}.mp3"
     output_path = os.path.join(OUTPUT_DIR, output_filename)
+    audio_output_path = os.path.join(OUTPUT_DIR, audio_filename)
+
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     os.makedirs(WORK_DIR, exist_ok=True)
     render_path = os.path.join(WORK_DIR, f"rendering_{output_filename}")
     compressed_path = os.path.join(WORK_DIR, f"compressed_{output_filename}")
+    render_mp3_path = os.path.join(WORK_DIR, f"rendering_{audio_filename}")
 
     cmd = ["ffmpeg", "-y"]
     for clip in bg_clips:
@@ -1033,6 +1037,13 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     run_ffmpeg(cmd)
     validate_rendered_video(render_path, total_video_dur)
 
+    # استخراج نسخة الصوت المدموجة بصيغة MP3 بنفس الجودة الصوتية المتصلة
+    run_ffmpeg([
+        "ffmpeg", "-y", "-i", render_path,
+        "-vn", "-c:a", "libmp3lame", "-b:a", "192k",
+        render_mp3_path
+    ])
+
     max_bytes = 48 * 1024 * 1024
     if os.path.getsize(render_path) > max_bytes:
         target_v_kbps = max(1200, int((44 * 1024 * 8) / total_video_dur) - 192)
@@ -1047,6 +1058,7 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         os.replace(compressed_path, render_path)
 
     shutil.move(render_path, output_path)
+    shutil.move(render_mp3_path, audio_output_path)
 
     for item in timed_items:
         history["used_ayahs"].append(item["key"])
@@ -1063,8 +1075,9 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     )
 
     return {
-        "id": f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}",
+        "id": base_stem,
         "file_path": output_path,
+        "audio_path": audio_output_path,
         "reciter_id": prof["reciter_id"],
         "reciter_name": prof["reciter_name"],
         "reciter_short": prof["short_name"],
@@ -1182,8 +1195,8 @@ def load_existing_batch_by_reciter():
 
 
 def cleanup_old_videos(active_file_paths):
-    """يُبقي فقط فيديوهات اليوم الـ 5 في المستودع ويحذف أي فيديوهات أو مجلدات قديمة."""
-    active_abs = {os.path.abspath(p) for p in active_file_paths}
+    """يُبقي فقط ملفات اليوم (الفيديوهات + الصوتيات) في المستودع ويحذف أي ملفات قديمة."""
+    active_abs = {os.path.abspath(p) for p in active_file_paths if p}
     for root, dirs, files in os.walk(OUTPUT_DIR, topdown=False):
         for fname in files:
             fp = os.path.join(root, fname)
@@ -1227,7 +1240,7 @@ def run_daily_batch():
             succeeded_count += 1
             ordered_batch = [batch_by_reciter[r] for r in slots if r in batch_by_reciter]
             save_batch_atomic(ordered_batch)
-            print(f"✅ [{idx}/{DAILY_LIMIT}] {clip_info['reciter_short']} -> {clip_info['file_path']} ({clip_info['duration']}s)")
+            print(f"✅ [{idx}/{DAILY_LIMIT}] {clip_info['reciter_short']} -> {clip_info['file_path']} + {clip_info['audio_path']} ({clip_info['duration']}s)")
         except Exception as e:
             print(f"❌ تعثّر مقطع {reciter_id} اليوم (تم الإبقاء على عينته السابقة): {e}")
             continue
@@ -1237,7 +1250,13 @@ def run_daily_batch():
 
     final_batch = [batch_by_reciter[r] for r in slots if r in batch_by_reciter]
     save_batch_atomic(final_batch)
-    cleanup_old_videos([x["file_path"] for x in final_batch])
+
+    keep_files = []
+    for x in final_batch:
+        keep_files.append(x["file_path"])
+        if x.get("audio_path"):
+            keep_files.append(x["audio_path"])
+    cleanup_old_videos(keep_files)
 
     if os.path.exists(WORK_DIR):
         shutil.rmtree(WORK_DIR)
