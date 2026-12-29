@@ -969,7 +969,9 @@
     2995,
     201417,
     184840,
-    74704
+    74704,
+    28690,
+    9825
   ],
   "profile_progress": {
     "minshawi_mujawwad": {
@@ -998,7 +1000,7 @@
     },
     "husary_mujawwad": {
       "surah": 1,
-      "ayah": 1,
+      "ayah": 3,
       "cycle": 1,
       "completed_cycles": 0
     },
