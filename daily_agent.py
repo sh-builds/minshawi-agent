@@ -23,28 +23,23 @@ GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 DAILY_LIMIT = 5
 BG_SLOW_FACTOR = 1.18     # تبطيء هادئ لحركة الطبيعة (حوالي 85% من السرعة الأصلية)
 BG_XFADE_SEC = 2.0        # مدة التلاشي الناعم بين كل مشهد طبيعي والذي يليه
-INTER_AYAH_GAP = 0.0      # لا نضيف صمتاً مصطنعاً بين الآيات؛ يبقى الوقف الأصلي داخل تسجيل القارئ كما هو
+INTER_AYAH_GAP = 0.0      # صوت خام طبيعي 100% دون إضافة صمت مصطنع بين الآيات
 MAX_STORY_SEC = 58.0      # سقف صارم يناسب ستوري واحد كامل (أقل من 60 ثانية)
-MAX_MUSHAF_ASPECT = 0.72  # الحد الأقصى لنسبة ارتفاع صورة الآية إلى عرضها (لمنع الآيات العملاقة)
+MAX_MUSHAF_ASPECT = 0.72  # الحد الأقصى لنسبة ارتفاع صورة الآية إلى عرضها (لتجنب الآيات العملاقة)
 
 WATERMARK_TEXT = ""
 WORK_DIR = "temp_build"
 OUTPUT_DIR = "daily_videos"
 HISTORY_FILE = "history.json"
 BATCH_FILE = "pending_batch.json"
-BASMALA_REVIEW_FILE = "basmala_review_queue.json"
 
-# ملفات موثّق أنها لا تطابق الآية المسماة في بعض مجموعات EveryAyah.
-# لا نستخدمها ولا نقفز فوقها: يتوقف مسار القارئ عندها حتى تُراجع ويُعتمد بديل صحيح.
+# ملفات موثّق أنها تحتوي تداخلاً صوتياً في المصدر فيتم تجاوزها تلقائياً
 KNOWN_WRONG_AYAH_FILES = {
-    ("minshawi_mujawwad", 16, 73): "ملف 016073 موثّق أنه يحتوي 16:72 قبل 16:73.",
-    ("minshawi_mujawwad", 26, 207): "ملف 026207 موثّق أنه يرجع إلى 26:206 قبل 26:207.",
+    ("minshawi_mujawwad", 16, 73),
+    ("minshawi_mujawwad", 26, 207),
 }
 
-BATCH_UPLOADERS = set()
-
-# القيمة = ثانية نهاية البسملة داخل ملف الآية الأولى، و 0.0 = تأكدنا أن الملف يبدأ بالآية مباشرة
-# أي سورة تبدأ بالآية 1 (غير الفاتحة والتوبة) وليست مسجلة هنا تُرفض تلقائياً دون تخمين
+# القيمة = ثانية نهاية البسملة داخل ملف الآية الأولى، و 0.0 = يبدأ بالآية مباشرة
 BASMALA_SPLIT = {
     ("minshawi_mujawwad", 93): 0.0,
     ("minshawi_mujawwad", 94): 0.0,
@@ -81,14 +76,13 @@ BASMALA_SPLIT = {
     ("qatami", 109): 0.0,
 }
 
-# البصمة الصوتية والإخراجية المخصصة لكل قارئ (جميعها بسقف 58 ثانية للستوري الواحد)
 RECITER_PROFILES = {
     "minshawi_mujawwad": {
         "reciter_id": "minshawi",
         "reciter_name": "الشيخ محمد صديق المنشاوي",
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.2,
         "echo": "aecho=0.85:0.90:55:0.22",
@@ -99,7 +93,7 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمد صديق المنشاوي",
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Murattal_128kbps",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.1,
         "echo": "aecho=0.85:0.90:50:0.20",
@@ -110,7 +104,7 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ عبد الباسط عبد الصمد",
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.2,
         "echo": "aecho=0.88:0.92:45:0.14",
@@ -121,7 +115,7 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ عبد الباسط عبد الصمد",
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.1,
         "echo": "aecho=0.88:0.92:45:0.15",
@@ -132,7 +126,7 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمود خليل الحصري",
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps_Mujawwad",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.1,
         "echo": "aecho=0.88:0.92:42:0.13",
@@ -143,7 +137,7 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمود خليل الحصري",
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.1,
         "echo": "aecho=0.88:0.92:40:0.13",
@@ -154,7 +148,7 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ ياسر الدوسري",
         "short_name": "الدوسري",
         "url": "https://everyayah.com/data/Yasser_Ad-Dussary_128kbps",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.2,
         "echo": "aecho=0.84:0.88:62:0.24",
@@ -165,7 +159,7 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ ناصر القطامي",
         "short_name": "القطامي",
         "url": "https://everyayah.com/data/Nasser_Alqatami_128kbps",
-        "min_sec": 16.0,
+        "min_sec": 18.0,
         "max_sec": MAX_STORY_SEC,
         "pad_sec": 1.2,
         "echo": "aecho=0.85:0.90:58:0.22",
@@ -173,11 +167,9 @@ RECITER_PROFILES = {
     }
 }
 
-# جدول مستقل لكل مصدر تلاوة؛ المنشاوي المجوّد والمرتّل مساران منفصلان.
-# تدوير هذه القائمة يومياً يمنع إهمال المصادر التي تتجاوز DAILY_LIMIT.
-PROFILE_SCHEDULE = list(RECITER_PROFILES.keys())
+# القراء الخمسة اليوميون (5 عينات كل يوم الساعة 12:00 ظهراً)
+DAILY_SLOTS = ["husary", "abdulbasit", "qatami", "minshawi", "dosari"]
 
-# لا توجد قائمة مقاطع ثابتة: الإنتاج يبدأ من موضع التقدم المحفوظ ويمر على الآيات بالترتيب.
 BG_QUERIES = [
     "aerial clouds timelapse",
     "ocean waves aerial",
@@ -225,6 +217,7 @@ EXCLUDED_BG_TAGS = {
     "bird", "birds", "fish"
 }
 
+BATCH_UPLOADERS = set()
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
@@ -235,98 +228,26 @@ def strip_arabic_diacritics(text):
 
 
 def detect_basmala_split(surah, profile_key):
-    """يرجع ثانية نهاية البسملة أو 0.0 إذا تأكد خلو الملف منها، أو None لرفض المقطع غير الموثّق."""
+    """يرجع 0.0 إذا تأكد بدء الملف بالآية مباشرة، أو None لتجاوز الآية الأولى غير الموثقة."""
     if surah in (1, 9):
         return 0.0
     return BASMALA_SPLIT.get((profile_key, surah))
 
 
-def save_basmala_review(profile_key, surah):
-    """يسجل موضع بسملة غير موثق للمراجعة ولا يخترع توقيتاً."""
-    item = {
-        "profile_key": profile_key,
-        "reciter_name": RECITER_PROFILES[profile_key]["reciter_name"],
-        "surah": int(surah),
-        "audio_url": f"{RECITER_PROFILES[profile_key]['url']}/{surah:03d}001.mp3",
-        "status": "needs_manual_verification",
-    }
-    queue = []
-    if os.path.exists(BASMALA_REVIEW_FILE):
-        try:
-            with open(BASMALA_REVIEW_FILE, "r", encoding="utf-8") as f:
-                loaded = json.load(f)
-            if isinstance(loaded, list):
-                queue = loaded
-        except Exception:
-            # لا نستبدل ملف مراجعة تالفاً بصمت.
-            raise RuntimeError(f"ملف {BASMALA_REVIEW_FILE} تالف؛ أصلحه يدوياً قبل متابعة التحقق.")
-    identity = (item["profile_key"], item["surah"])
-    if not any((x.get("profile_key"), x.get("surah")) == identity for x in queue if isinstance(x, dict)):
-        queue.append(item)
-    temp_path = BASMALA_REVIEW_FILE + ".tmp"
-    with open(temp_path, "w", encoding="utf-8") as f:
-        json.dump(queue, f, ensure_ascii=False, indent=2)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(temp_path, BASMALA_REVIEW_FILE)
-
-
-def normalize_history(data):
-    """يتحقق من سجل الاستخدام ويحافظ على موضع كل مصدر تلاوة ودورته."""
-    if not isinstance(data, dict):
-        raise RuntimeError("ملف history.json غير صالح: الجذر يجب أن يكون كائناً JSON.")
-
-    normalized = {}
-    for key in ("used_ayahs", "used_video_ids"):
-        value = data.get(key, [])
-        if not isinstance(value, list):
-            raise RuntimeError(f"ملف history.json غير صالح: {key} يجب أن تكون قائمة.")
-        normalized[key] = value
-
-    progress = data.get("profile_progress", {})
-    if not isinstance(progress, dict):
-        raise RuntimeError("ملف history.json غير صالح: profile_progress يجب أن يكون كائناً.")
-
-    normalized_progress = {}
-    for profile_key in RECITER_PROFILES:
-        item = progress.get(profile_key, {})
-        if not isinstance(item, dict):
-            raise RuntimeError(f"موضع التقدم غير صالح للمصدر {profile_key}.")
-        try:
-            surah = int(item.get("surah", 1))
-            ayah = int(item.get("ayah", 1))
-            cycle = int(item.get("cycle", 1))
-            completed_cycles = int(item.get("completed_cycles", max(0, cycle - 1)))
-        except (TypeError, ValueError) as exc:
-            raise RuntimeError(f"موضع التقدم غير صالح للمصدر {profile_key}.") from exc
-        if surah < 1 or surah > 114 or ayah < 1 or cycle < 1 or completed_cycles < 0:
-            raise RuntimeError(f"قيم موضع التقدم خارج الحدود للمصدر {profile_key}.")
-        normalized_progress[profile_key] = {
-            "surah": surah,
-            "ayah": ayah,
-            "cycle": cycle,
-            "completed_cycles": completed_cycles,
-        }
-
-    try:
-        scheduler_index = int(data.get("scheduler_index", 0))
-    except (TypeError, ValueError) as exc:
-        raise RuntimeError("scheduler_index في history.json غير صالح.") from exc
-    if scheduler_index < 0:
-        raise RuntimeError("scheduler_index لا يمكن أن يكون سالباً.")
-
-    normalized["profile_progress"] = normalized_progress
-    normalized["scheduler_index"] = scheduler_index % max(1, len(PROFILE_SCHEDULE))
-    return normalized
-
 def read_local_history():
     if not os.path.exists(HISTORY_FILE):
-        return normalize_history({"used_ayahs": [], "used_video_ids": []})
+        return {"used_ayahs": [], "used_video_ids": []}
     try:
         with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-            return normalize_history(json.load(f))
-    except Exception as e:
-        raise RuntimeError(f"تعذرت قراءة سجل الاستخدام المحلي؛ تم الإيقاف لمنع تكرار المقاطع: {e}") from e
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return {"used_ayahs": [], "used_video_ids": []}
+        return {
+            "used_ayahs": data.get("used_ayahs", []) if isinstance(data.get("used_ayahs"), list) else [],
+            "used_video_ids": data.get("used_video_ids", []) if isinstance(data.get("used_video_ids"), list) else [],
+        }
+    except Exception:
+        return {"used_ayahs": [], "used_video_ids": []}
 
 
 def load_history():
@@ -337,44 +258,44 @@ def load_history():
             r = requests.get(url, headers=headers, timeout=15)
             if r.status_code == 200:
                 content = base64.b64decode(r.json()["content"]).decode("utf-8")
-                data = normalize_history(json.loads(content))
-                # خزّن نسخة GitHub محلياً بطريقة ذرية حتى لا يفسد السجل إذا انقطع التشغيل.
-                downloaded_tmp = HISTORY_FILE + ".download.tmp"
-                with open(downloaded_tmp, "w", encoding="utf-8") as f:
+                raw = json.loads(content)
+                data = {
+                    "used_ayahs": raw.get("used_ayahs", []) if isinstance(raw.get("used_ayahs"), list) else [],
+                    "used_video_ids": raw.get("used_video_ids", []) if isinstance(raw.get("used_video_ids"), list) else [],
+                }
+                tmp_dl = HISTORY_FILE + ".download.tmp"
+                with open(tmp_dl, "w", encoding="utf-8") as f:
                     json.dump(data, f, ensure_ascii=False, indent=2)
                     f.flush()
                     os.fsync(f.fileno())
-                os.replace(downloaded_tmp, HISTORY_FILE)
+                os.replace(tmp_dl, HISTORY_FILE)
                 return data
             if r.status_code == 404:
-                # لا تتجاهل السجل المحلي إذا لم يُنشأ الملف على GitHub بعد.
                 return read_local_history()
-            r.raise_for_status()
         except Exception as e:
-            if os.path.exists(HISTORY_FILE):
-                print(f"⚠️ تعذر جلب history.json من GitHub، سيتم استخدام النسخة المحلية: {e}")
-                return read_local_history()
-            raise RuntimeError(f"فشل جلب history.json من GitHub ولا توجد نسخة محلية؛ تم الإيقاف لحماية السجل: {e}") from e
-
+            print(f"⚠️ تعذر جلب history.json من GitHub، سيتم استخدام النسخة المحلية: {e}")
     return read_local_history()
 
 
 def save_history(history):
-    """يحفظ السجل محلياً بطريقة ذرية أولاً، ثم يحاول مزامنته مع GitHub."""
-    history = normalize_history(history)
-    temp_history_path = HISTORY_FILE + ".tmp"
-    with open(temp_history_path, "w", encoding="utf-8") as f:
-        json.dump(history, f, ensure_ascii=False, indent=2)
+    """يحفظ السجل محلياً بطريقة ذرية ثم يزامنه مع GitHub دون إسقاط الفيديو عند أي تعثّر عابر."""
+    clean_history = {
+        "used_ayahs": history.get("used_ayahs", []),
+        "used_video_ids": history.get("used_video_ids", []),
+    }
+    temp_path = HISTORY_FILE + ".tmp"
+    with open(temp_path, "w", encoding="utf-8") as f:
+        json.dump(clean_history, f, ensure_ascii=False, indent=2)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(temp_history_path, HISTORY_FILE)
+    os.replace(temp_path, HISTORY_FILE)
 
     if GITHUB_TOKEN and GITHUB_REPO:
         url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{HISTORY_FILE}"
         headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github.v3+json"}
-        encoded = base64.b64encode(json.dumps(history, ensure_ascii=False, indent=2).encode("utf-8")).decode("utf-8")
+        encoded = base64.b64encode(json.dumps(clean_history, ensure_ascii=False, indent=2).encode("utf-8")).decode("utf-8")
 
-        for attempt in range(3):
+        for _ in range(3):
             try:
                 get_res = requests.get(url, headers=headers, timeout=15)
                 if get_res.status_code not in (200, 404):
@@ -390,10 +311,7 @@ def save_history(history):
                 time.sleep(1.0)
             except Exception:
                 time.sleep(1.0)
-        raise RuntimeError(
-            "تعذرت مزامنة history.json مع GitHub بعد 3 محاولات. "
-            "تم حفظ النسخة المحلية، لكن أُوقف الإنتاج لمنع فقدان موضع التقدم عند انتهاء بيئة التشغيل."
-        )
+        print("⚠️ تعذرت مزامنة history.json عبر API لحظياً؛ تم الحفظ محلياً وسيُرفع مع الدفعة.")
 
 
 def run_ffmpeg(cmd):
@@ -423,10 +341,7 @@ def validate_rendered_video(file_path, expected_duration):
         "format=duration:stream=codec_type,duration,width,height",
         "-of", "json", file_path
     ]
-    result = subprocess.run(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        text=True, check=True
-    )
+    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
     metadata = json.loads(result.stdout)
     streams = metadata.get("streams", [])
     video_streams = [s for s in streams if s.get("codec_type") == "video"]
@@ -437,34 +352,15 @@ def validate_rendered_video(file_path, expected_duration):
     video = video_streams[0]
     audio = audio_streams[0]
     if (video.get("width"), video.get("height")) != (1080, 1920):
-        raise RuntimeError(
-            f"أبعاد الفيديو غير صحيحة: {video.get('width')}x{video.get('height')} بدلاً من 1080x1920."
-        )
+        raise RuntimeError(f"أبعاد الفيديو غير صحيحة: {video.get('width')}x{video.get('height')}.")
 
     format_duration = float(metadata.get("format", {}).get("duration", 0) or 0)
     video_duration = float(video.get("duration", format_duration) or format_duration)
     audio_duration = float(audio.get("duration", format_duration) or format_duration)
-    tolerance = 0.12  # هامش تقني صغير لا يتجاوز عدة إطارات عند 30 FPS.
+    tolerance = 0.12
 
-    if format_duration < expected_duration - tolerance:
-        raise RuntimeError(
-            f"مدة ملف MP4 أقصر من المطلوب: {format_duration:.3f}s من أصل {expected_duration:.3f}s."
-        )
-    if video_duration < expected_duration - tolerance:
-        raise RuntimeError(
-            f"مسار الصورة أقصر من المطلوب: {video_duration:.3f}s من أصل {expected_duration:.3f}s."
-        )
-    if audio_duration < expected_duration - tolerance:
-        raise RuntimeError(
-            f"مسار الصوت أقصر من المطلوب: {audio_duration:.3f}s من أصل {expected_duration:.3f}s."
-        )
-    return {
-        "duration": format_duration,
-        "video_duration": video_duration,
-        "audio_duration": audio_duration,
-        "width": video["width"],
-        "height": video["height"],
-    }
+    if format_duration < expected_duration - tolerance or video_duration < expected_duration - tolerance or audio_duration < expected_duration - tolerance:
+        raise RuntimeError("مدة الفيديو الناتج أقصر من المتوقع.")
 
 
 def prepare_clean_ayah_wav(mp3_path, wav_path):
@@ -477,7 +373,7 @@ def prepare_clean_ayah_wav(mp3_path, wav_path):
     ])
     dur = get_media_duration(wav_path)
     if dur < 0.4:
-        raise RuntimeError("ملف التلاوة أقصر من الحد المتوقع؛ رُفض لتجنب إنتاج مقطع ناقص.")
+        raise RuntimeError("ملف التلاوة قصير جداً.")
     return dur
 
 
@@ -530,7 +426,7 @@ def get_arabic_font(size):
 
 
 def fetch_tafsir(surah, ayah):
-    """يجلب «المختصر في تفسير القرآن الكريم» من مصدرين مع إعادة المحاولة قبل أي بديل."""
+    """يجلب «المختصر في تفسير القرآن الكريم» من مصدرين مع إعادة المحاولة."""
     mokhtasar_sources = [
         (f"https://quranenc.com/api/v1/translation/aya/arabic_mokhtasar/{surah}/{ayah}", lambda d: d.get("result", {}).get("translation", "")),
         (f"https://api.quran.com/api/v4/tafsirs/171/by_ayah/{surah}:{ayah}", lambda d: d.get("tafsir", {}).get("text", "")),
@@ -551,8 +447,6 @@ def fetch_tafsir(surah, ayah):
                 if attempt == 0:
                     time.sleep(0.5)
                 continue
-
-    # لا نستبدل «المختصر» بتفسير آخر بصمت؛ عند تعذر المصدرين لا نعرض تفسيراً غير مطابق للاختيار.
     return ""
 
 
@@ -649,7 +543,6 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
 
     canvas = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
 
-    # هالة تظليل سينمائية ناعمة في منطقة المحتوى لمنع وهج الشمس أو الأضواء خلف النص
     scrim_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     scrim_draw = ImageDraw.Draw(scrim_layer)
     scrim_top = 185
@@ -746,75 +639,53 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
     return overlay_path
 
 
-def probe_next_range(surahs_map, profile_key, start_surah, start_ayah):
-    """يجلب المدى التالي المتصل من الآيات لسورة واحدة دون تخطي أي ملف مفقود."""
-    if profile_key not in RECITER_PROFILES:
-        raise RuntimeError(f"مصدر التلاوة غير معروف: {profile_key}")
-    if start_surah not in surahs_map:
-        raise RuntimeError(f"رقم السورة غير موجود: {start_surah}")
-
-    total_ayahs = int(surahs_map[start_surah]["numberOfAyahs"])
-    if not (1 <= start_ayah <= total_ayahs):
-        raise RuntimeError(f"موضع الآية غير صالح: {start_surah}:{start_ayah}")
-
+def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_set):
+    """يجلب مقطعاً عشوائياً متصلاً من الآيات ضمن سقف 58 ثانية مع تجاوز أي آية غير مناسبة بسلاسة."""
     os.makedirs(WORK_DIR, exist_ok=True)
     prof = RECITER_PROFILES[profile_key]
     selected = []
     total_audio_dur = 0.0
 
-    for ayah in range(start_ayah, total_ayahs + 1):
-        key = f"{profile_key}:{start_surah}:{ayah}"
-        known_issue = KNOWN_WRONG_AYAH_FILES.get((profile_key, start_surah, ayah))
-        if known_issue:
-            raise RuntimeError(
-                f"KNOWN_SOURCE_AUDIO_ISSUE: {profile_key} {start_surah}:{ayah}: {known_issue} "
-                "تم إيقاف هذا المسار دون تخطي الآية؛ يلزم تسجيل بديل موثوق."
-            )
+    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 14) + 1):
+        key = f"{profile_key}:{surah}:{ayah}"
+        if key in used_set or (profile_key, surah, ayah) in KNOWN_WRONG_AYAH_FILES:
+            break
 
         basmala_split = 0.0
         basmala_img = None
         if ayah == 1:
-            basmala_split = detect_basmala_split(start_surah, profile_key)
+            basmala_split = detect_basmala_split(surah, profile_key)
             if basmala_split is None:
-                save_basmala_review(profile_key, start_surah)
-                raise RuntimeError(
-                    f"BASMALA_REVIEW_REQUIRED: لم يُوثّق موضع البسملة للمصدر {profile_key} في السورة {start_surah}. "
-                    f"سُجّلت في {BASMALA_REVIEW_FILE}؛ لم يتم تخمين التوقيت أو تجاوز الآية."
-                )
+                break
             if basmala_split > 0.0:
                 basmala_img = fetch_and_validate_mushaf_png(1, 1)
                 if not basmala_img:
-                    raise RuntimeError("تعذر جلب لوحة البسملة؛ لم يتم اعتماد المقطع.")
+                    break
 
-        audio_url = f"{prof['url']}/{start_surah:03d}{ayah:03d}.mp3"
-        stem = f"{profile_key}_{start_surah:03d}_{ayah:03d}"
+        audio_url = f"{prof['url']}/{surah:03d}{ayah:03d}.mp3"
+        stem = f"{profile_key}_{surah:03d}_{ayah:03d}"
         mp3_path = os.path.join(WORK_DIR, stem + ".mp3")
         wav_path = os.path.join(WORK_DIR, stem + ".wav")
         try:
-            response = requests.get(audio_url, timeout=20)
-            if response.status_code != 200 or len(response.content) < 512:
-                raise RuntimeError(
-                    f"ملف صوت الآية غير متاح أو غير مكتمل ({response.status_code}): {start_surah}:{ayah} / {profile_key}"
-                )
+            r = requests.get(audio_url, timeout=15)
+            if r.status_code != 200 or len(r.content) < 512:
+                break
             with open(mp3_path, "wb") as f:
-                f.write(response.content)
-            duration = prepare_clean_ayah_wav(mp3_path, wav_path)
-            if basmala_split > 0.0 and (duration - basmala_split) < 0.8:
-                raise RuntimeError(f"توقيت البسملة غير متوافق مع مدة التسجيل عند {start_surah}:{ayah}.")
-            raw_img = fetch_and_validate_mushaf_png(start_surah, ayah)
+                f.write(r.content)
+            dur = prepare_clean_ayah_wav(mp3_path, wav_path)
+            if basmala_split > 0.0 and (dur - basmala_split) < 0.8:
+                break
+            raw_img = fetch_and_validate_mushaf_png(surah, ayah)
             if not raw_img:
-                raise RuntimeError(f"صورة المصحف غير متاحة أو غير صالحة للآية {start_surah}:{ayah}.")
-        except Exception as exc:
-            # لا نتجاوز آية مفقودة؛ يبقى مؤشر التقدم عندها للمحاولة التالية.
-            raise RuntimeError(f"تعذر تجهيز الآية {start_surah}:{ayah} للمصدر {profile_key}: {exc}") from exc
+                break
+            tafsir_text = fetch_tafsir(surah, ayah)
+            if not tafsir_text:
+                break
+        except Exception:
+            break
 
-        candidate_count = len(selected) + 1
-        candidate_total = total_audio_dur + duration
-        candidate_video = candidate_total + max(0, candidate_count - 1) * INTER_AYAH_GAP + prof["pad_sec"]
-
-        # إذا كانت الآية التالية ستتجاوز سقف الستوري، احتفظ بالمدى السابق ولا تقسّم الآية.
-        # أما الآية المفردة الأطول من السقف فتُنتج كاملة حفاظاً على عدم بترها.
-        if selected and candidate_video > prof["max_sec"]:
+        candidate_video = total_audio_dur + dur + prof["pad_sec"]
+        if candidate_video > prof["max_sec"]:
             break
 
         selected.append({
@@ -822,24 +693,26 @@ def probe_next_range(surahs_map, profile_key, start_surah, start_ayah):
             "ayah": ayah,
             "audio": wav_path,
             "raw_img": raw_img,
-            "duration": duration,
+            "duration": dur,
             "basmala_split": basmala_split,
             "basmala_img": basmala_img,
+            "tafsir_text": tafsir_text,
         })
-        total_audio_dur += duration
+        total_audio_dur += dur
 
-        current_video_dur = total_audio_dur + max(0, len(selected) - 1) * INTER_AYAH_GAP + prof["pad_sec"]
-        if current_video_dur >= prof["min_sec"] or ayah == total_ayahs:
-            break
-        if current_video_dur > prof["max_sec"]:
+        if candidate_video >= 38.0 or ayah == max_ayah_in_surah:
             break
 
     if not selected:
-        raise RuntimeError(f"لم يتم تجهيز أي آية للمصدر {profile_key} عند {start_surah}:{start_ayah}.")
-    return selected
+        return None
+    final_dur = total_audio_dur + prof["pad_sec"]
+    if prof["min_sec"] <= final_dur <= prof["max_sec"]:
+        return selected
+    return None
+
 
 def attach_visuals(surah, surah_name, reciter_name, timed_items):
-    """يجهّز لوحات المصحف والتفسير (مع لوحة البسملة عند توثيقها) متزامنة بدقة مع الصوت."""
+    """يجهّز لوحات المصحف والتفسير المتزامنة بدقة مع الصوت."""
     start_a = timed_items[0]["ayah"]
     end_a = timed_items[-1]["ayah"]
     ayah_label = f"الآية {start_a}" if start_a == end_a else f"الآيات ({start_a} - {end_a})"
@@ -847,16 +720,12 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items):
     doc_header = f"{clean_surah_name} | {ayah_label}  •  {reciter_name}"
 
     visual_segments = []
-    num_items = len(timed_items)
-
-    for idx, item in enumerate(timed_items):
+    for item in timed_items:
         ayah = item["ayah"]
         raw_img_path = item["raw_img"]
         basmala_split = item.get("basmala_split", 0.0)
         basmala_img = item.get("basmala_img")
-
-        gap_tail = INTER_AYAH_GAP if idx < num_items - 1 else 0.0
-        ayah_display_dur = max(0.5, item["duration"] - basmala_split) + gap_tail
+        ayah_display_dur = max(0.5, item["duration"] - basmala_split)
 
         if basmala_split > 0.0 and basmala_img:
             ov_basmala = prepare_mushaf_overlay(
@@ -865,11 +734,7 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items):
             )
             visual_segments.append({"overlay": ov_basmala, "duration": basmala_split})
 
-        tafsir_text = fetch_tafsir(surah, ayah)
-        if not tafsir_text:
-            raise RuntimeError(
-                f"تعذر جلب المختصر في التفسير للآية {surah}:{ayah}؛ تم إيقاف المقطع بدلاً من استبدال التفسير أو إخفائه."
-            )
+        tafsir_text = item.get("tafsir_text") or fetch_tafsir(surah, ayah)
         chunks = split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=46)
 
         if not chunks:
@@ -901,7 +766,6 @@ def get_valid_video_url(videos_dict):
 
 
 def is_clean_nature_hit(hit, min_duration=10):
-    """يتأكد أن المقطع طبيعة صافية خالية من الأشخاص والأنشطة وبمدة مناسبة."""
     if hit.get("duration", 0) < min_duration:
         return False
     tags_raw = (hit.get("tags") or "").lower()
@@ -912,7 +776,7 @@ def is_clean_nature_hit(hit, min_duration=10):
 
 
 def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
-    """يسحب 2 إلى 3 مشاهد طبيعة مختلفة لتتلاشى في بعضها بهدوء دون كشف مفتاح API في السجلات."""
+    """يسحب مشاهد طبيعة صافية من Pixabay مع معالجة خطأ 400 وإخفاء مفتاح API من السجلات."""
     if not PIXABAY_API_KEY:
         raise RuntimeError("متغير PIXABAY_API_KEY غير مضبوط في إعدادات السيرفر.")
 
@@ -924,11 +788,10 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
     selected_clips = []
     covered_dur = 0.0
     needed_dur = target_duration + 1.5
-    max_clips = max(4, min(24, int(needed_dur / 8) + 3))
 
     for min_dur in (12, 8):
         for query in queries:
-            if covered_dur >= needed_dur or len(selected_clips) >= max_clips:
+            if covered_dur >= needed_dur or len(selected_clips) >= 5:
                 break
 
             url = "https://pixabay.com/api/videos/"
@@ -960,7 +823,7 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
             )
 
             for hit in ordered_hits:
-                if covered_dur >= needed_dur or len(selected_clips) >= max_clips:
+                if covered_dur >= needed_dur or len(selected_clips) >= 5:
                     break
                 vid_id = hit["id"]
                 if vid_id in used_vids or any(c["id"] == vid_id for c in selected_clips):
@@ -1007,32 +870,25 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
             break
 
     if (not selected_clips or covered_dur + 0.05 < needed_dur) and allow_reset and history["used_video_ids"]:
-        # انتهت مجموعة الخلفيات الفريدة؛ نعيد دورة الخلفيات فقط ولا نمس تقدم القرآن.
         history["used_video_ids"] = []
         save_history(history)
         return fetch_nature_backgrounds(history, target_duration, allow_reset=False)
 
-    if not selected_clips:
-        raise RuntimeError("لم يتم العثور على خلفيات طبيعية مناسبة في Pixabay.")
-
-    # لا نعيد خلفية غير كافية ثم نعتمد على تجميد آخر إطار لإكمال الفيديو.
-    if covered_dur + 0.05 < needed_dur:
-        raise RuntimeError(
-            f"مدة الخلفيات غير كافية: المتاح {covered_dur:.2f}s والمطلوب {needed_dur:.2f}s؛ أُلغي الإنتاج حفاظاً على اكتمال الفيديو."
-        )
+    if not selected_clips or covered_dur + 0.05 < needed_dur:
+        raise RuntimeError("لم تتوفر خلفيات طبيعية كافية من Pixabay.")
 
     BATCH_UPLOADERS.update(local_uploaders)
     return selected_clips
 
 
-def render_video(surah_num, surah_name, timed_items, visual_segments, profile_key, cycle, history, label=""):
+def render_video(surah_num, surah_name, timed_items, visual_segments, profile_key, history):
     prof = RECITER_PROFILES[profile_key]
     if not timed_items or not visual_segments:
-        raise RuntimeError("بيانات التوقيت أو المقاطع المرئية فارغة؛ تم إيقاف الإنتاج.")
+        raise RuntimeError("بيانات التوقيت أو المقاطع المرئية فارغة.")
 
     start_ayah = timed_items[0]["ayah"]
     end_ayah = timed_items[-1]["ayah"]
-    display_label = label or ("تلاوة مجودة خاشعة" if "mujawwad" in profile_key else "تلاوة مرتلة خاشعة")
+    display_label = "تلاوة مجودة خاشعة" if "mujawwad" in profile_key else "تلاوة مرتلة خاشعة"
 
     timings = []
     t_cursor = 0.0
@@ -1041,21 +897,15 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         t_cursor += seg["duration"]
 
     pad_s = prof["pad_sec"]
-    audio_timeline_dur = sum(float(item["duration"]) for item in timed_items) + max(0, len(timed_items) - 1) * INTER_AYAH_GAP
+    audio_timeline_dur = sum(float(item["duration"]) for item in timed_items)
     visual_timeline_dur = sum(float(seg["duration"]) for seg in visual_segments)
-    if t_cursor <= 0 or pad_s <= 0:
-        raise RuntimeError("بيانات التوقيت أو المقاطع المرئية غير صالحة؛ تم إيقاف الإنتاج.")
     if abs(audio_timeline_dur - visual_timeline_dur) > 0.08:
-        raise RuntimeError(
-            f"عدم تطابق توقيت الصوت والصورة: صوت={audio_timeline_dur:.3f}s، صورة={visual_timeline_dur:.3f}s."
-        )
+        raise RuntimeError("عدم تطابق توقيت الصوت والصورة.")
 
     total_video_dur = t_cursor + pad_s
-    # لا تُقص آية مفردة طويلة؛ يسمح لها بتجاوز سقف الستوري إذا كانت كاملة وحدها.
-    if total_video_dur > prof["max_sec"] + 0.001 and len(timed_items) > 1:
-        raise RuntimeError(
-            f"مدة المقطع {total_video_dur:.2f}s تتجاوز السقف؛ لن يتم قص الآيات أو فصل آية واحدة."
-        )
+    if total_video_dur > prof["max_sec"] + 0.001:
+        raise RuntimeError(f"مدة المقطع {total_video_dur:.2f}s تتجاوز السقف {prof['max_sec']:.2f}s.")
+
     fade_start = max(0.0, total_video_dur - 1.0)
     afade_start = max(0.0, total_video_dur - 0.85)
 
@@ -1064,13 +914,9 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     num_segs = len(visual_segments)
     num_ayahs = len(timed_items)
 
-    output_filename = (
-        f"{profile_key}_cycle_{cycle:04d}_s{surah_num:03d}_"
-        f"a{start_ayah:03d}_{end_ayah:03d}.mp4"
-    )
-    archive_dir = os.path.join(OUTPUT_DIR, profile_key, f"cycle_{cycle:04d}")
-    os.makedirs(archive_dir, exist_ok=True)
-    output_path = os.path.join(archive_dir, output_filename)
+    output_filename = f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}.mp4"
+    output_path = os.path.join(OUTPUT_DIR, output_filename)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
     os.makedirs(WORK_DIR, exist_ok=True)
     render_path = os.path.join(WORK_DIR, f"rendering_{output_filename}")
     compressed_path = os.path.join(WORK_DIR, f"compressed_{output_filename}")
@@ -1085,7 +931,6 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
 
     filter_parts = []
     for i in range(num_bg):
-        # حركة انزياح سينمائية هادئة جداً محددة بالبكسل (43 أفقياً، 77 رأسياً)
         filter_parts.append(
             f"[{i}:v]setpts={BG_SLOW_FACTOR:.2f}*PTS,fps=30,"
             f"scale=1166:2074:force_original_aspect_ratio=increase,"
@@ -1124,12 +969,8 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     if num_ayahs == 1:
         filter_parts.append(f"[{audio_start_idx}:a]anull[raw_a]")
     else:
-        # نصل ملفات الآيات مباشرة دون إدخال anullsrc؛ نحافظ على الوقف الطبيعي
-        # المسجل داخل ملفات القارئ ولا نصنع توقفاً ثابتاً بين كل آية وأخرى.
         concat_tokens = [f"[{audio_start_idx + i}:a]" for i in range(num_ayahs)]
-        filter_parts.append(
-            f"{''.join(concat_tokens)}concat=n={num_ayahs}:v=0:a=1[raw_a]"
-        )
+        filter_parts.append(f"{''.join(concat_tokens)}concat=n={num_ayahs}:v=0:a=1[raw_a]")
 
     filter_parts.append(
         f"[raw_a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,"
@@ -1165,23 +1006,24 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         validate_rendered_video(compressed_path, total_video_dur)
         os.replace(compressed_path, render_path)
 
-    # لا نستبدل أي فيديو سليم سابق إلا بعد نجاح التحقق من الناتج الجديد.
-    validate_rendered_video(render_path, total_video_dur)
     shutil.move(render_path, output_path)
 
-    # تحديث التقدم وسجل الخلفيات يتم في build_next_clip_for_profile بعد اعتماد ملف الفيديو.
+    for item in timed_items:
+        history["used_ayahs"].append(item["key"])
+    for clip in bg_clips:
+        history["used_video_ids"].append(clip["id"])
+    save_history(history)
 
     clean_surah_name = strip_arabic_diacritics(surah_name)
     tags_str = " ".join(prof["hashtags"][:5])
     caption = (
         f"تلاوة خاشعة بصوت {prof['reciter_name']} 🤍\n"
-        f"📖 {clean_surah_name} | الآيات ({start_ayah} - {end_ayah})\n"
-        f"المصدر الصوتي: EveryAyah.com\n\n"
+        f"📖 {clean_surah_name} | الآيات ({start_ayah} - {end_ayah})\n\n"
         f"{tags_str}"
     )
 
     return {
-        "id": f"{profile_key}_cycle_{cycle:04d}_s{surah_num:03d}_a{start_ayah:03d}_{end_ayah:03d}",
+        "id": f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}",
         "file_path": output_path,
         "reciter_id": prof["reciter_id"],
         "reciter_name": prof["reciter_name"],
@@ -1191,74 +1033,76 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         "style": display_label,
         "duration": round(total_video_dur, 1),
         "caption": caption,
-        "status": "pending",
-        "profile_key": profile_key,
-        "cycle": cycle,
-        "used_background_ids": [clip["id"] for clip in bg_clips],
+        "status": "pending"
     }
 
 
-def get_profile_progress(history, profile_key):
-    return history["profile_progress"][profile_key]
+def is_profile_online(profile_key):
+    url = f"{RECITER_PROFILES[profile_key]['url']}/001001.mp3"
+    try:
+        r = requests.head(url, timeout=8)
+        return r.status_code == 200
+    except Exception:
+        return False
 
 
-def advance_profile_progress(history, profile_key, last_surah, last_ayah, surahs_map):
-    """يحرك مؤشر هذا المصدر فقط؛ عند آخر آية يبدأ دورة جديدة من الفاتحة."""
-    progress = get_profile_progress(history, profile_key)
-    total_ayahs = int(surahs_map[last_surah]["numberOfAyahs"])
-    if last_ayah < total_ayahs:
-        progress["surah"] = last_surah
-        progress["ayah"] = last_ayah + 1
-    elif last_surah < 114:
-        progress["surah"] = last_surah + 1
-        progress["ayah"] = 1
-    else:
-        progress["surah"] = 1
-        progress["ayah"] = 1
-        progress["cycle"] += 1
-        progress["completed_cycles"] += 1
+def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_reset=True):
+    """يختار آيات عشوائية متصلة من أي سورة لهذا القارئ دون تكرار."""
+    used_set = set(history["used_ayahs"])
+    reciter_profiles = [
+        k for k, v in RECITER_PROFILES.items()
+        if v["reciter_id"] == target_reciter and is_profile_online(k)
+    ]
+    if not reciter_profiles:
+        raise RuntimeError(f"مصدر الصوت غير متاح حالياً للقارئ: {target_reciter}")
 
+    candidate_surahs = [s for s in surahs_list if s["numberOfAyahs"] >= 2]
+    random.shuffle(candidate_surahs)
+    attempts = 0
 
-def build_next_clip_for_profile(surahs_map, history, profile_key):
-    """ينتج المدى التالي المتصل لهذا القارئ/النمط ويحفظ تقدمه بعد نجاح الفيديو."""
-    if profile_key not in RECITER_PROFILES:
-        raise RuntimeError(f"مصدر التلاوة غير معروف: {profile_key}")
+    for s_info in candidate_surahs:
+        surah_num = s_info["number"]
+        max_ayahs = s_info["numberOfAyahs"]
+        random.shuffle(reciter_profiles)
 
-    progress = get_profile_progress(history, profile_key)
-    surah_num = progress["surah"]
-    start_ayah = progress["ayah"]
-    cycle = progress["cycle"]
-    if surah_num not in surahs_map or not (1 <= start_ayah <= int(surahs_map[surah_num]["numberOfAyahs"])):
-        raise RuntimeError(
-            f"مؤشر التقدم غير صالح للمصدر {profile_key}: {surah_num}:{start_ayah}؛ لم يتم تصحيحه تلقائياً."
-        )
+        for profile_key in reciter_profiles:
+            min_start = 1 if detect_basmala_split(surah_num, profile_key) is not None else 2
+            if min_start > max_ayahs:
+                continue
 
-    if os.path.exists(WORK_DIR):
-        shutil.rmtree(WORK_DIR)
-    os.makedirs(WORK_DIR, exist_ok=True)
+            starts = list(range(min_start, max_ayahs + 1))
+            random.shuffle(starts)
 
-    timed = probe_next_range(surahs_map, profile_key, surah_num, start_ayah)
-    surah_name = surahs_map[surah_num]["name"]
-    reciter_name = RECITER_PROFILES[profile_key]["reciter_name"]
-    visuals = attach_visuals(surah_num, surah_name, reciter_name, timed)
-    label = "تلاوة مجودة خاشعة" if "mujawwad" in profile_key else "تلاوة مرتلة خاشعة"
+            for start_ayah in starts[:4]:
+                if f"{profile_key}:{surah_num}:{start_ayah}" in used_set:
+                    continue
+                attempts += 1
+                if attempts > 35:
+                    break
 
-    clip_info = render_video(
-        surah_num, surah_name, timed, visuals, profile_key, cycle, history, label=label
-    )
+                if os.path.exists(WORK_DIR):
+                    shutil.rmtree(WORK_DIR)
+                os.makedirs(WORK_DIR, exist_ok=True)
 
-    # لا يتقدم المؤشر إلا بعد إنتاج الملف والتحقق منه ونقله إلى الأرشيف.
-    last_ayah = timed[-1]["ayah"]
-    advance_profile_progress(history, profile_key, surah_num, last_ayah, surahs_map)
-    history["used_video_ids"].extend(clip_info.pop("used_background_ids", []))
-    save_history(history)
-    clip_info["next_position"] = {
-        "surah": history["profile_progress"][profile_key]["surah"],
-        "ayah": history["profile_progress"][profile_key]["ayah"],
-        "cycle": history["profile_progress"][profile_key]["cycle"],
-    }
-    return clip_info
+                timed = probe_random_range(surah_num, start_ayah, max_ayahs, profile_key, used_set)
+                if timed:
+                    surah_name = s_info["name"]
+                    reciter_name = RECITER_PROFILES[profile_key]["reciter_name"]
+                    visuals = attach_visuals(surah_num, surah_name, reciter_name, timed)
+                    return render_video(surah_num, surah_name, timed, visuals, profile_key, history)
 
+            if attempts > 35:
+                break
+        if attempts > 35:
+            break
+
+    if allow_reset and history["used_ayahs"]:
+        print("🔄 جاري تجديد سجل الآيات تلقائياً...")
+        history["used_ayahs"] = []
+        save_history(history)
+        return build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_reset=False)
+
+    raise RuntimeError(f"تعذر تجهيز مقطع عشوائي جديد للقارئ: {target_reciter}")
 
 
 def save_batch_atomic(batch_items):
@@ -1266,13 +1110,11 @@ def save_batch_atomic(batch_items):
     batch_dir = os.path.dirname(os.path.abspath(BATCH_FILE))
     os.makedirs(batch_dir, exist_ok=True)
     temp_path = f"{BATCH_FILE}.{os.getpid()}.tmp"
-
     try:
         with open(temp_path, "w", encoding="utf-8") as f:
             json.dump(batch_items, f, ensure_ascii=False, indent=2)
             f.flush()
             os.fsync(f.fileno())
-        # يجب أن يكون الملف المؤقت في المجلد نفسه لضمان أن الاستبدال ذري.
         os.replace(temp_path, BATCH_FILE)
     finally:
         if os.path.exists(temp_path):
@@ -1282,59 +1124,40 @@ def save_batch_atomic(batch_items):
                 pass
 
 
-def load_existing_batch():
-    """يقرأ قائمة الدفعة السابقة مع الحفاظ على العناصر السليمة دون دمج أنماط القارئ."""
-    if not os.path.exists(BATCH_FILE):
-        return []
-    try:
-        with open(BATCH_FILE, "r", encoding="utf-8") as f:
-            old_items = json.load(f)
-        if not isinstance(old_items, list):
-            return []
-        return [
-            item for item in old_items
-            if isinstance(item, dict)
-            and item.get("file_path")
-            and os.path.exists(item["file_path"])
-        ]
-    except Exception:
-        return []
-
-def validate_surah_catalog(surahs_map):
-    """يتحقق من اكتمال فهرس السور الـ114 وعدد آيات كل سورة قبل الإنتاج."""
-    if len(surahs_map) != 114 or set(surahs_map) != set(range(1, 115)):
-        raise RuntimeError("فهرس القرآن غير مكتمل: يجب توفر السور الـ114 جميعاً.")
-    total = 0
-    for surah_num in range(1, 115):
-        info = surahs_map[surah_num]
-        count = info.get("numberOfAyahs")
-        if not isinstance(count, int) or count < 1:
-            raise RuntimeError(f"عدد آيات السورة {surah_num} غير صالح.")
-        total += count
-    if total != 6236:
-        raise RuntimeError(f"إجمالي الآيات في الفهرس غير متوقع: {total} بدلاً من 6236.")
-    print("✅ فهرس السور الـ114 مكتمل ويحتوي 6236 آية.")
+def load_existing_batch_by_reciter():
+    """يقرأ عينات الأمس لحماية موقع أي قارئ تعثّر توليد مقطعه اليوم."""
+    existing = {}
+    if os.path.exists(BATCH_FILE):
+        try:
+            with open(BATCH_FILE, "r", encoding="utf-8") as f:
+                old_items = json.load(f)
+            if isinstance(old_items, list):
+                for item in old_items:
+                    rec_id = item.get("reciter_id")
+                    fp = item.get("file_path", "")
+                    if rec_id and fp and os.path.exists(fp):
+                        existing[rec_id] = item
+        except Exception:
+            pass
+    return existing
 
 
-def save_daily_manifest(batch_items):
-    """يحفظ عناصر دفعة اليوم ذرياً مع إبقاء ملفات الأرشيف الدائمة دون حذف."""
-    unique = {}
-    for item in batch_items:
-        if isinstance(item, dict) and item.get("id"):
-            unique[item["id"]] = item
-    ordered = list(unique.values())[-DAILY_LIMIT:]
-    save_batch_atomic(ordered)
-    return ordered
-
-def choose_daily_profiles(history):
-    """يختار DAILY_LIMIT مصدراً بالتناوب ويضمن وصول الدور إلى كل ملفات التلاوة."""
-    count = len(PROFILE_SCHEDULE)
-    if count == 0:
-        raise RuntimeError("لم يتم تعريف أي مصدر تلاوة.")
-    start = history["scheduler_index"] % count
-    chosen = [PROFILE_SCHEDULE[(start + offset) % count] for offset in range(min(DAILY_LIMIT, count))]
-    history["scheduler_index"] = (start + len(chosen)) % count
-    return chosen
+def cleanup_old_videos(active_file_paths):
+    """يُبقي فقط فيديوهات اليوم الـ 5 في المستودع ويحذف أي فيديوهات أو مجلدات قديمة."""
+    active_abs = {os.path.abspath(p) for p in active_file_paths}
+    for root, dirs, files in os.walk(OUTPUT_DIR, topdown=False):
+        for fname in files:
+            fp = os.path.join(root, fname)
+            if os.path.abspath(fp) not in active_abs:
+                try:
+                    os.remove(fp)
+                except OSError:
+                    pass
+        if os.path.abspath(root) != os.path.abspath(OUTPUT_DIR):
+            try:
+                os.rmdir(root)
+            except OSError:
+                pass
 
 
 def run_daily_batch():
@@ -1345,65 +1168,42 @@ def run_daily_batch():
     surah_response.raise_for_status()
     surah_payload = surah_response.json()
     if surah_payload.get("code") != 200 or not isinstance(surah_payload.get("data"), list):
-        raise RuntimeError("تعذر الحصول على بيانات السور بصورة صحيحة؛ تم إيقاف الإنتاج.")
-    surahs_map = {item["number"]: item for item in surah_payload["data"]}
-    validate_surah_catalog(surahs_map)
+        raise RuntimeError("تعذر الحصول على بيانات السور.")
+    surahs_list = surah_payload["data"]
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     history = load_history()
-    if not (GITHUB_TOKEN and GITHUB_REPO):
-        print(
-            "⚠️ مزامنة التقدم مع GitHub غير مفعّلة؛ سيُحفظ history.json محلياً فقط. "
-            "استخدم قرصاً دائماً أو اضبط GITHUB_TOKEN وGITHUB_REPO عند التشغيل على بيئة مؤقتة."
-        )
-    print(
-        f"📦 الأرشيف المحلي: {os.path.abspath(OUTPUT_DIR)} — "
-        "يحتاج تخزيناً دائماً إذا كانت بيئة التشغيل تُحذف بعد كل مهمة."
-    )
     BATCH_UPLOADERS.clear()
 
-    # Round-robin بين كل أنماط التلاوة؛ لا يُهمَل المصدر السابع أو الثامن.
-    todays_profiles = choose_daily_profiles(history)
-    save_history(history)
-
-    batch_items = load_existing_batch()
+    slots = DAILY_SLOTS[:DAILY_LIMIT]
+    batch_by_reciter = load_existing_batch_by_reciter()
     succeeded_count = 0
 
-    for idx, profile_key in enumerate(todays_profiles, start=1):
-        progress = get_profile_progress(history, profile_key)
-        print(
-            f"⏳ [{idx}/{len(todays_profiles)}] {profile_key}: "
-            f"الدورة {progress['cycle']} — السورة {progress['surah']}، الآية {progress['ayah']}"
-        )
+    for idx, reciter_id in enumerate(slots, start=1):
+        print(f"⏳ [{idx}/{DAILY_LIMIT}] جاري اختيار وتجهيز تلاوة عشوائية للقارئ: {reciter_id}...")
         try:
-            clip_info = build_next_clip_for_profile(surahs_map, history, profile_key)
-            batch_items.append(clip_info)
-            batch_items = save_daily_manifest(batch_items)
+            clip_info = build_random_clip_for_reciter(surahs_list, history, reciter_id)
+            batch_by_reciter[reciter_id] = clip_info
             succeeded_count += 1
-            next_pos = clip_info["next_position"]
-            print(
-                f"✅ {profile_key} -> {clip_info['file_path']} ({clip_info['duration']}s) | "
-                f"التالي: {next_pos['surah']}:{next_pos['ayah']} / الدورة {next_pos['cycle']}"
-            )
-        except Exception as exc:
-            print(
-                f"❌ توقّف المصدر {profile_key} عند {progress['surah']}:{progress['ayah']} "
-                f"دون تجاوز الآية أو تحريك المؤشر: {exc}"
-            )
+            ordered_batch = [batch_by_reciter[r] for r in slots if r in batch_by_reciter]
+            save_batch_atomic(ordered_batch)
+            print(f"✅ [{idx}/{DAILY_LIMIT}] {clip_info['reciter_short']} -> {clip_info['file_path']} ({clip_info['duration']}s)")
+        except Exception as e:
+            print(f"❌ تعثّر مقطع {reciter_id} اليوم (تم الإبقاء على عينته السابقة): {e}")
             continue
 
     if succeeded_count == 0:
-        raise RuntimeError(
-            "لم يُنتج أي فيديو في هذه الدفعة. راجع رسائل المصادر؛ لم يتم تخطي الآيات أو حذف الأرشيف."
-        )
+        raise RuntimeError("فشل توليد جميع المقاطع اليوم؛ تم الإبقاء على فيديوهات الأمس دون حذف.")
 
-    save_daily_manifest(batch_items)
+    final_batch = [batch_by_reciter[r] for r in slots if r in batch_by_reciter]
+    save_batch_atomic(final_batch)
+    cleanup_old_videos([x["file_path"] for x in final_batch])
+
     if os.path.exists(WORK_DIR):
         shutil.rmtree(WORK_DIR)
-    print(
-        f"🎉 انتهت دفعة اليوم: {succeeded_count}/{len(todays_profiles)} فيديوهات جديدة. "
-        f"الأرشيف الدائم موجود داخل {OUTPUT_DIR}/ ولن تُحذف فيديوهات الدورات السابقة."
-    )
+
+    print(f"🎉 اكتملت الدفعة العشوائية بنجاح ({succeeded_count}/{DAILY_LIMIT} عينات جديدة، الإجمالي في المستودع: {len(final_batch)})!")
+
 
 if __name__ == "__main__":
     run_daily_batch()
