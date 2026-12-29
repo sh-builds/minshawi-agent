@@ -526,7 +526,9 @@
     "qatami:50:33",
     "qatami:50:34",
     "qatami:50:35",
-    "minshawi_murattal:24:40"
+    "minshawi_murattal:24:40",
+    "abdulbasit_mujawwad:110:2",
+    "abdulbasit_mujawwad:110:3"
   ],
   "used_video_ids": [
     286272,
@@ -696,6 +698,7 @@
     300699,
     18910,
     58713,
-    168313
+    168313,
+    189814
   ]
 }
