@@ -546,7 +546,9 @@
     "minshawi_mujawwad:106:4",
     "abdulbasit_murattal:78:12",
     "abdulbasit_murattal:78:13",
-    "abdulbasit_murattal:78:14"
+    "abdulbasit_murattal:78:14",
+    "husary_murattal:83:23",
+    "husary_murattal:83:24"
   ],
   "used_video_ids": [
     286272,
@@ -726,6 +728,8 @@
     140649,
     326474,
     213718,
-    158384
+    158384,
+    380415,
+    22555
   ]
 }
