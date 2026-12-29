@@ -23,7 +23,7 @@ GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 DAILY_LIMIT = 5
 BG_SLOW_FACTOR = 1.18     # تبطيء هادئ لحركة الطبيعة (حوالي 85% من السرعة الأصلية)
 BG_XFADE_SEC = 2.0        # مدة التلاشي الناعم بين كل مشهد طبيعي والذي يليه
-INTER_AYAH_GAP = 0.0      # صوت خام طبيعي 100% دون إضافة صمت مصطنع بين الآيات
+INTER_AYAH_GAP = 0.0      # تواصل مباشر بين الآيات دون إضافة أي صمت مصطنع
 MAX_STORY_SEC = 58.0      # سقف صارم يناسب ستوري واحد كامل (أقل من 60 ثانية)
 MAX_MUSHAF_ASPECT = 0.72  # الحد الأقصى لنسبة ارتفاع صورة الآية إلى عرضها (لتجنب الآيات العملاقة)
 
@@ -364,16 +364,29 @@ def validate_rendered_video(file_path, expected_duration):
 
 
 def prepare_clean_ayah_wav(mp3_path, wav_path):
-    """يفك ترميز ملف الآية كاملاً إلى WAV دون حذف الصمت أو قص بدايتها ونهايتها."""
+    """يزيل الصمت الرقمي الميت (< -48dB) من أطراف الملف فقط لتتواصل الآيات بسلاسة دون لمس التلاوة."""
+    trim_filter = (
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:detection=peak,"
+        "areverse,"
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:detection=peak,"
+        "areverse"
+    )
     run_ffmpeg([
         "ffmpeg", "-y", "-i", mp3_path,
         "-map", "0:a:0", "-vn",
+        "-af", trim_filter,
         "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
         wav_path
     ])
     dur = get_media_duration(wav_path)
     if dur < 0.4:
-        raise RuntimeError("ملف التلاوة قصير جداً.")
+        run_ffmpeg([
+            "ffmpeg", "-y", "-i", mp3_path,
+            "-map", "0:a:0", "-vn",
+            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+            wav_path
+        ])
+        dur = get_media_duration(wav_path)
     return dur
 
 
