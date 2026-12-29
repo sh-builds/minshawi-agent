@@ -963,12 +963,14 @@
     164014,
     98795,
     50971,
-    55990
+    55990,
+    181786,
+    228847
   ],
   "profile_progress": {
     "minshawi_mujawwad": {
       "surah": 1,
-      "ayah": 1,
+      "ayah": 3,
       "cycle": 1,
       "completed_cycles": 0
     },
