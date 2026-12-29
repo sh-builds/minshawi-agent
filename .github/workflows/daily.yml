@@ -3,7 +3,6 @@ name: Daily Minshawi Site
 on:
   schedule:
     # 09:00 UTC = الساعة 12:00 ظهراً بتوقيت الأردن (UTC+3)
-    # (غيّرها إلى '0 3 * * *' إذا أردت التشغيل الساعة 06:00 صباحاً)
     - cron: '0 9 * * *'
   workflow_dispatch:
 
@@ -46,7 +45,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main
-          git add daily_videos pending_batch.json history.json
+          git add -A daily_videos pending_batch.json history.json
           git diff --staged --quiet || git commit -m "Update daily Quran videos"
+          git pull --rebase -X ours origin main
           git push origin main
