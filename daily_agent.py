@@ -2,7 +2,6 @@ import os
 import re
 import sys
 import json
-import math
 import time
 import base64
 import random
@@ -34,8 +33,45 @@ OUTPUT_DIR = "daily_videos"
 HISTORY_FILE = "history.json"
 BATCH_FILE = "pending_batch.json"
 
-SURAH_TEXT_CACHE = {}
 BATCH_UPLOADERS = set()
+
+# القيمة = ثانية نهاية البسملة داخل ملف الآية الأولى، و 0.0 = تأكدنا أن الملف يبدأ بالآية مباشرة
+# أي سورة تبدأ بالآية 1 (غير الفاتحة والتوبة) وليست مسجلة هنا تُرفض تلقائياً دون تخمين
+BASMALA_SPLIT = {
+    ("minshawi_mujawwad", 93): 0.0,
+    ("minshawi_mujawwad", 94): 0.0,
+    ("minshawi_mujawwad", 95): 0.0,
+    ("minshawi_mujawwad", 97): 0.0,
+    ("minshawi_mujawwad", 103): 0.0,
+    ("minshawi_mujawwad", 112): 0.0,
+    ("abdulbasit_mujawwad", 82): 0.0,
+    ("abdulbasit_mujawwad", 93): 0.0,
+    ("abdulbasit_mujawwad", 94): 0.0,
+    ("abdulbasit_mujawwad", 95): 0.0,
+    ("abdulbasit_mujawwad", 97): 0.0,
+    ("abdulbasit_mujawwad", 99): 0.0,
+    ("abdulbasit_mujawwad", 103): 0.0,
+    ("abdulbasit_murattal", 55): 0.0,
+    ("husary_murattal", 67): 0.0,
+    ("husary_murattal", 87): 0.0,
+    ("husary_murattal", 94): 0.0,
+    ("husary_murattal", 95): 0.0,
+    ("husary_mujawwad", 103): 0.0,
+    ("husary_mujawwad", 112): 0.0,
+    ("dosari", 19): 0.0,
+    ("dosari", 20): 0.0,
+    ("dosari", 67): 0.0,
+    ("dosari", 99): 0.0,
+    ("dosari", 112): 0.0,
+    ("dosari", 113): 0.0,
+    ("dosari", 114): 0.0,
+    ("qatami", 91): 0.0,
+    ("qatami", 93): 0.0,
+    ("qatami", 94): 0.0,
+    ("qatami", 95): 0.0,
+    ("qatami", 99): 0.0,
+    ("qatami", 109): 0.0,
+}
 
 # البصمة الصوتية والإخراجية المخصصة لكل قارئ (جميعها بسقف 58 ثانية للستوري الواحد)
 RECITER_PROFILES = {
@@ -44,11 +80,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمد صديق المنشاوي",
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 46.0,
         "pad_sec": 1.2,
-        "sec_per_char": 0.16,
         "echo": "aecho=0.85:0.90:55:0.22",
         "hashtags": ["#قرآن", "#المنشاوي", "#المنشاوي_مجود", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
@@ -57,11 +91,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمد صديق المنشاوي",
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Murattal_128kbps",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 45.0,
         "pad_sec": 1.1,
-        "sec_per_char": 0.10,
         "echo": "aecho=0.85:0.90:50:0.20",
         "hashtags": ["#قرآن", "#المنشاوي", "#تلاوات_خاشعة", "#راحة_نفسية", "#القرآن_الكريم"]
     },
@@ -70,11 +102,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ عبد الباسط عبد الصمد",
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 48.0,
         "pad_sec": 1.2,
-        "sec_per_char": 0.17,
         "echo": "aecho=0.88:0.92:45:0.14",
         "hashtags": ["#قرآن", "#عبدالباسط_عبدالصمد", "#تلاوات_خاشعة", "#حنجرة_ذهبية", "#القرآن_الكريم"]
     },
@@ -83,11 +113,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ عبد الباسط عبد الصمد",
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 45.0,
         "pad_sec": 1.1,
-        "sec_per_char": 0.10,
         "echo": "aecho=0.88:0.92:45:0.15",
         "hashtags": ["#قرآن", "#عبدالباسط_عبدالصمد", "#تلاوات_خاشعة", "#القرآن_الكريم", "#سكينة"]
     },
@@ -96,11 +124,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمود خليل الحصري",
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps_Mujawwad",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 47.0,
         "pad_sec": 1.1,
-        "sec_per_char": 0.15,
         "echo": "aecho=0.88:0.92:42:0.13",
         "hashtags": ["#قرآن", "#الحصري", "#محمود_خليل_الحصري", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
@@ -109,11 +135,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمود خليل الحصري",
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 45.0,
         "pad_sec": 1.1,
-        "sec_per_char": 0.10,
         "echo": "aecho=0.88:0.92:40:0.13",
         "hashtags": ["#قرآن", "#الحصري", "#محمود_خليل_الحصري", "#تلاوة_هادئة", "#القرآن_الكريم"]
     },
@@ -122,11 +146,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ ياسر الدوسري",
         "short_name": "الدوسري",
         "url": "https://everyayah.com/data/Yasser_Ad-Dussary_128kbps",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 46.0,
         "pad_sec": 1.2,
-        "sec_per_char": 0.11,
         "echo": "aecho=0.84:0.88:62:0.24",
         "hashtags": ["#قرآن", "#ياسر_الدوسري", "#الشيخ_ياسر_الدوسري", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
@@ -135,11 +157,9 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ ناصر القطامي",
         "short_name": "القطامي",
         "url": "https://everyayah.com/data/Nasser_Alqatami_128kbps",
-        "min_sec": 20.0,
+        "min_sec": 16.0,
         "max_sec": MAX_STORY_SEC,
-        "ideal_max_sec": 46.0,
         "pad_sec": 1.2,
-        "sec_per_char": 0.11,
         "echo": "aecho=0.85:0.90:58:0.22",
         "hashtags": ["#قرآن", "#ناصر_القطامي", "#الشيخ_ناصر_القطامي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     }
@@ -148,27 +168,38 @@ RECITER_PROFILES = {
 # مرتبة حسب أوقات الذروة اليومية (الصباح، الظهر، المساء، ذروة الليل، آخر الليل)
 DAILY_SLOTS = ["husary", "abdulbasit", "qatami", "minshawi", "dosari"]
 
-# روائع مختارة تشمل السور الكاملة من الآية 1 والمقاطع الخاشعة بمدة تناسب الستوري الواحد (< 58 ثانية)
+# 130 مقطعاً منتقىً بعناية تبدأ وتنتهي عند تمام المعنى وبمدة تناسب الستوري الواحد (< 58 ثانية)
 CURATED_GEMS = [
-    # --- 1. الشيخ محمد صديق المنشاوي ---
+    # --- 1. الشيخ محمد صديق المنشاوي (26 مقطعاً) ---
     (93, 1, 11,  "minshawi_mujawwad", "مقام النهاوند - سورة الضحى كاملة"),
     (94, 1, 8,   "minshawi_mujawwad", "مقام النهاوند - سورة الشرح كاملة"),
     (95, 1, 8,   "minshawi_mujawwad", "مقام النهاوند - سورة التين كاملة"),
     (97, 1, 5,   "minshawi_mujawwad", "مقام النهاوند - سورة القدر كاملة"),
+    (103, 1, 3,  "minshawi_mujawwad", "مقام النهاوند - سورة العصر كاملة"),
+    (112, 1, 4,  "minshawi_mujawwad", "مقام النهاوند - سورة الإخلاص كاملة"),
     (31, 12, 13, "minshawi_mujawwad", "مقام النهاوند - وصايا لقمان"),
     (31, 16, 17, "minshawi_mujawwad", "مقام النهاوند - يا بني إنها إن تك مثقال حبة"),
     (12, 83, 86, "minshawi_murattal", "مقام النهاوند - إنما أشكو بثي وحزني إلى الله"),
+    (12, 98, 101,"minshawi_murattal", "تلاوة مرتلة خاشعة - رب قد آتيتني من الملك"),
     (59, 22, 24, "minshawi_mujawwad", "مقام النهاوند - هو الله الذي لا إله إلا هو"),
     (40, 44, 44, "minshawi_mujawwad", "مقام النهاوند - وأفوض أمري إلى الله"),
     (89, 27, 30, "minshawi_mujawwad", "مقام النهاوند - يا أيتها النفس المطمئنة"),
     (21, 83, 84, "minshawi_mujawwad", "مقام الحجاز - دعاء أيوب عليه السلام"),
     (21, 87, 88, "minshawi_mujawwad", "مقام الصبا - دعاء يونس عليه السلام"),
+    (21, 89, 90, "minshawi_mujawwad", "مقام النهاوند - دعاء زكريا عليه السلام"),
     (39, 53, 53, "minshawi_mujawwad", "مقام الحجاز - قل يا عبادي الذين أسرفوا"),
     (25, 63, 67, "minshawi_murattal", "تلاوة مرتلة خاشعة - وعباد الرحمن"),
+    (25, 72, 77, "minshawi_murattal", "تلاوة مرتلة خاشعة - أولئك يجزون الغرفة"),
     (50, 16, 19, "minshawi_murattal", "تلاوة مرتلة خاشعة - ونحن أقرب إليه من حبل الوريد"),
+    (16, 96, 97, "minshawi_mujawwad", "مقام النهاوند - من عمل صالحا من ذكر أو أنثى"),
+    (3, 8, 9,    "minshawi_mujawwad", "مقام النهاوند - ربنا لا تزغ قلوبنا"),
+    (14, 40, 41, "minshawi_mujawwad", "مقام النهاوند - رب اجعلني مقيم الصلاة"),
+    (28, 24, 25, "minshawi_mujawwad", "مقام الصبا - رب إني لما أنزلت إلي من خير فقير"),
+    (65, 2, 3,   "minshawi_mujawwad", "مقام النهاوند - ومن يتق الله يجعل له مخرجا"),
+    (33, 56, 56, "minshawi_mujawwad", "مقام النهاوند - إن الله وملائكته يصلون على النبي"),
 
-    # --- 2. الشيخ عبد الباسط عبد الصمد ---
-    (93, 1, 7,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - من سورة الضحى"),
+    # --- 2. الشيخ عبد الباسط عبد الصمد (26 مقطعاً) ---
+    (93, 1, 7,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - مطلع سورة الضحى"),
     (94, 1, 8,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - سورة الشرح كاملة"),
     (95, 1, 8,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - سورة التين كاملة"),
     (82, 1, 6,   "abdulbasit_mujawwad", "تلاوة مجودة - مطلع سورة الانفطار"),
@@ -177,10 +208,26 @@ CURATED_GEMS = [
     (103, 1, 3,  "abdulbasit_mujawwad", "تلاوة مجودة - سورة العصر كاملة"),
     (49, 13, 13, "abdulbasit_mujawwad", "تلاوة مجودة - يا أيها الناس إنا خلقناكم"),
     (55, 1, 13,  "abdulbasit_murattal", "تلاوة مرتلة - مطلع سورة الرحمن"),
+    (55, 26, 30, "abdulbasit_mujawwad", "تلاوة مجودة - كل من عليها فان"),
     (89, 27, 30, "abdulbasit_mujawwad", "تلاوة مجودة - يا أيتها النفس المطمئنة"),
+    (24, 35, 35, "abdulbasit_mujawwad", "تلاوة مجودة - الله نور السماوات والأرض"),
+    (59, 22, 24, "abdulbasit_mujawwad", "تلاوة مجودة - هو الله الذي لا إله إلا هو"),
+    (2, 152, 157,"abdulbasit_murattal", "تلاوة مرتلة - فاذكروني أذكركم"),
+    (2, 285, 286,"abdulbasit_murattal", "تلاوة مرتلة - آمن الرسول"),
+    (3, 26, 27,  "abdulbasit_mujawwad", "تلاوة مجودة - قل اللهم مالك الملك"),
+    (3, 133, 136,"abdulbasit_murattal", "تلاوة مرتلة - وسارعوا إلى مغفرة من ربكم"),
+    (13, 28, 29, "abdulbasit_mujawwad", "تلاوة مجودة - ألا بذكر الله تطمئن القلوب"),
+    (15, 45, 50, "abdulbasit_murattal", "تلاوة مرتلة - إن المتقين في جنات وعيون"),
+    (18, 107, 110,"abdulbasit_murattal","تلاوة مرتلة - خواتيم سورة الكهف"),
+    (23, 1, 11,  "abdulbasit_murattal", "تلاوة مرتلة - قد أفلح المؤمنون"),
+    (26, 78, 85, "abdulbasit_murattal", "تلاوة مرتلة - الذي خلقني فهو يهدين"),
+    (36, 55, 58, "abdulbasit_mujawwad", "تلاوة مجودة - سلام قولا من رب رحيم"),
+    (39, 73, 75, "abdulbasit_murattal", "تلاوة مرتلة - وسيق الذين اتقوا ربهم إلى الجنة"),
+    (50, 31, 35, "abdulbasit_murattal", "تلاوة مرتلة - وأزلفت الجنة للمتقين"),
+    (76, 5, 12,  "abdulbasit_murattal", "تلاوة مرتلة - إن الأبرار يشربون من كأس"),
 
-    # --- 3. الشيخ محمود خليل الحصري ---
-    (1, 1, 7,    "husary_murattal", "تلاوة محققة خاشعة - سورة الفاتحة"),
+    # --- 3. الشيخ محمود خليل الحصري (26 مقطعاً) ---
+    (1, 1, 7,    "husary_murattal", "تلاوة محققة خاشعة - سورة الفاتحة كاملة"),
     (2, 285, 286, "husary_murattal", "تلاوة محققة خاشعة - آمن الرسول"),
     (3, 190, 194, "husary_murattal", "تلاوة محققة خاشعة - إن في خلق السماوات والأرض"),
     (17, 23, 25,  "husary_mujawwad", "تلاوة مجودة - وقضى ربك ألا تعبدوا إلا إياه"),
@@ -189,9 +236,25 @@ CURATED_GEMS = [
     (59, 21, 24,  "husary_murattal", "تلاوة محققة - لو أنزلنا هذا القرآن على جبل"),
     (67, 1, 5,    "husary_murattal", "تلاوة محققة - تبارك الذي بيده الملك"),
     (87, 1, 15,   "husary_murattal", "تلاوة محققة - مطلع سورة الأعلى"),
+    (94, 1, 8,    "husary_murattal", "تلاوة محققة - سورة الشرح كاملة"),
+    (95, 1, 8,    "husary_murattal", "تلاوة محققة - سورة التين كاملة"),
+    (103, 1, 3,   "husary_mujawwad", "تلاوة مجودة - سورة العصر كاملة"),
     (112, 1, 4,   "husary_mujawwad", "تلاوة مجودة - سورة الإخلاص كاملة"),
+    (2, 186, 186, "husary_mujawwad", "تلاوة مجودة - وإذا سألك عبادي عني فإني قريب"),
+    (2, 255, 255, "husary_murattal", "تلاوة محققة - آية الكرسي"),
+    (3, 146, 148, "husary_murattal", "تلاوة محققة - فآتاهم الله ثواب الدنيا"),
+    (7, 54, 56,   "husary_murattal", "تلاوة محققة - إن ربكم الله الذي خلق السماوات"),
+    (8, 2, 4,     "husary_murattal", "تلاوة محققة - إنما المؤمنون الذين إذا ذكر الله"),
+    (10, 9, 10,   "husary_mujawwad", "تلاوة مجودة - دعواهم فيها سبحانك اللهم"),
+    (13, 20, 24,  "husary_murattal", "تلاوة محققة - سلام عليكم بما صبرتم"),
+    (16, 125, 128,"husary_murattal", "تلاوة محققة - ادع إلى سبيل ربك بالحكمة"),
+    (24, 36, 38,  "husary_murattal", "تلاوة محققة - في بيوت أذن الله أن ترفع"),
+    (29, 64, 69,  "husary_murattal", "تلاوة محققة - والذين جاهدوا فينا لنهدينهم سبلنا"),
+    (35, 33, 35,  "husary_murattal", "تلاوة محققة - الحمد لله الذي أذهب عنا الحزن"),
+    (42, 36, 39,  "husary_murattal", "تلاوة محققة - فما أوتيتم من شيء فمتاع الحياة الدنيا"),
+    (61, 10, 13,  "husary_murattal", "تلاوة محققة - هل أدلكم على تجارة تنجيكم"),
 
-    # --- 4. الشيخ ياسر الدوسري ---
+    # --- 4. الشيخ ياسر الدوسري (26 مقطعاً) ---
     (3, 26, 27,   "dosari", "تلاوة محرابية خاشعة - قل اللهم مالك الملك"),
     (14, 37, 41,  "dosari", "تلاوة خاشعة - دعاء إبراهيم عليه السلام"),
     (19, 1, 6,    "dosari", "تلاوة خاشعة - مطلع سورة مريم"),
@@ -201,10 +264,31 @@ CURATED_GEMS = [
     (50, 19, 22,  "dosari", "تلاوة خاشعة - وجاءت سكرة الموت بالحق"),
     (67, 1, 5,    "dosari", "تلاوة خاشعة - مطلع سورة الملك"),
     (99, 1, 8,    "dosari", "تلاوة خاشعة - سورة الزلزلة كاملة"),
+    (112, 1, 4,   "dosari", "تلاوة خاشعة - سورة الإخلاص كاملة"),
+    (113, 1, 5,   "dosari", "تلاوة خاشعة - سورة الفلق كاملة"),
     (114, 1, 6,   "dosari", "تلاوة خاشعة - سورة الناس كاملة"),
+    (2, 285, 286, "dosari", "تلاوة خاشعة - آمن الرسول"),
+    (3, 173, 175, "dosari", "تلاوة خاشعة - حسبنا الله ونعم الوكيل"),
+    (9, 51, 52,   "dosari", "تلاوة خاشعة - قل لن يصيبنا إلا ما كتب الله لنا"),
+    (11, 41, 44,  "dosari", "تلاوة خاشعة - وقيل يا أرض ابلعي ماءك"),
+    (12, 83, 86,  "dosari", "تلاوة خاشعة - إنما أشكو بثي وحزني إلى الله"),
+    (17, 78, 82,  "dosari", "تلاوة خاشعة - أقم الصلاة لدلوك الشمس"),
+    (20, 25, 35,  "dosari", "تلاوة خاشعة - رب اشرح لي صدري"),
+    (21, 87, 90,  "dosari", "تلاوة خاشعة - لا إله إلا أنت سبحانك"),
+    (27, 59, 62,  "dosari", "تلاوة خاشعة - أمن يجيب المضطر إذا دعاه"),
+    (32, 15, 17,  "dosari", "تلاوة خاشعة - تتجافى جنوبهم عن المضاجع"),
+    (39, 53, 55,  "dosari", "تلاوة خاشعة - قل يا عبادي الذين أسرفوا"),
+    (52, 17, 21,  "dosari", "تلاوة خاشعة - إن المتقين في جنات ونعيم"),
+    (75, 20, 30,  "dosari", "تلاوة خاشعة - كلا بل تحبون العاجلة"),
+    (89, 27, 30,  "dosari", "تلاوة خاشعة - يا أيتها النفس المطمئنة"),
 
-    # --- 5. الشيخ ناصر القطامي ---
+    # --- 5. الشيخ ناصر القطامي (26 مقطعاً) ---
     (109, 1, 6,   "qatami", "تلاوة نجدية خاشعة - سورة الكافرون كاملة"),
+    (91, 1, 10,   "qatami", "تلاوة خاشعة - مطلع سورة الشمس"),
+    (93, 1, 11,   "qatami", "تلاوة خاشعة - سورة الضحى كاملة"),
+    (94, 1, 8,    "qatami", "تلاوة خاشعة - سورة الشرح كاملة"),
+    (95, 1, 8,    "qatami", "تلاوة خاشعة - سورة التين كاملة"),
+    (99, 1, 8,    "qatami", "تلاوة خاشعة - سورة الزلزلة كاملة"),
     (6, 59, 61,   "qatami", "تلاوة خاشعة - وعنده مفاتح الغيب"),
     (10, 61, 64,  "qatami", "تلاوة خاشعة - ألا إن أولياء الله لا خوف عليهم"),
     (18, 107, 110,"qatami", "تلاوة خاشعة - خواتيم سورة الكهف"),
@@ -213,7 +297,18 @@ CURATED_GEMS = [
     (41, 30, 32,  "qatami", "تلاوة خاشعة - إن الذين قالوا ربنا الله ثم استقاموا"),
     (56, 88, 96,  "qatami", "تلاوة خاشعة - خواتيم سورة الواقعة"),
     (78, 31, 40,  "qatami", "تلاوة خاشعة - إن للمتقين مفازا"),
-    (91, 1, 10,   "qatami", "تلاوة خاشعة - مطلع سورة الشمس"),
+    (3, 190, 194, "qatami", "تلاوة خاشعة - إن في خلق السماوات والأرض"),
+    (7, 23, 26,   "qatami", "تلاوة خاشعة - ربنا ظلمنا أنفسنا"),
+    (10, 107, 109,"qatami", "تلاوة خاشعة - وإن يمسسك الله بضر فلا كاشف له إلا هو"),
+    (14, 24, 27,  "qatami", "تلاوة خاشعة - ألم تر كيف ضرب الله مثلا كلمة طيبة"),
+    (18, 10, 12,  "qatami", "تلاوة خاشعة - إذ أوى الفتية إلى الكهف"),
+    (25, 63, 67,  "qatami", "تلاوة خاشعة - وعباد الرحمن"),
+    (28, 83, 85,  "qatami", "تلاوة خاشعة - تلك الدار الآخرة"),
+    (30, 17, 21,  "qatami", "تلاوة خاشعة - فسبحان الله حين تمسون وحين تصبحون"),
+    (36, 78, 83,  "qatami", "تلاوة خاشعة - أوليس الذي خلق السماوات والأرض"),
+    (40, 7, 9,    "qatami", "تلاوة خاشعة - الذين يحملون العرش ومن حوله"),
+    (46, 13, 16,  "qatami", "تلاوة خاشعة - إن الذين قالوا ربنا الله ثم استقاموا"),
+    (67, 23, 30,  "qatami", "تلاوة خاشعة - قل هو الذي أنشأكم"),
 ]
 
 BG_QUERIES = [
@@ -267,8 +362,40 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 def strip_arabic_diacritics(text):
-    """يزيل حركات التشكيل لتبسيط العناوين وحساب طول الحروف."""
-    return re.sub(r"[\u064B-\u065F\u0670\u06D6-\u06ED]", "", text or "").strip()
+    """يزيل حركات التشكيل ويستبدل ألف الوصل (ٱ) بألف عادية لتوافق خط Tajawal."""
+    cleaned = (text or "").replace("ٱ", "ا")
+    return re.sub(r"[\u064B-\u065F\u0670\u06D6-\u06ED]", "", cleaned).strip()
+
+
+def detect_basmala_split(surah, profile_key):
+    """يرجع ثانية نهاية البسملة أو 0.0 إذا تأكد خلو الملف منها، أو None لرفض المقطع غير الموثّق."""
+    if surah in (1, 9):
+        return 0.0
+    return BASMALA_SPLIT.get((profile_key, surah))
+
+
+def normalize_history(data):
+    """يتحقق من بنية سجل الاستخدام دون إسقاط أي عناصر موجودة."""
+    if not isinstance(data, dict):
+        raise RuntimeError("ملف history.json غير صالح: الجذر يجب أن يكون كائناً JSON.")
+
+    normalized = {}
+    for key in ("used_ayahs", "used_video_ids"):
+        value = data.get(key, [])
+        if not isinstance(value, list):
+            raise RuntimeError(f"ملف history.json غير صالح: {key} يجب أن تكون قائمة.")
+        normalized[key] = value
+    return normalized
+
+
+def read_local_history():
+    if not os.path.exists(HISTORY_FILE):
+        return {"used_ayahs": [], "used_video_ids": []}
+    try:
+        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            return normalize_history(json.load(f))
+    except Exception as e:
+        raise RuntimeError(f"تعذرت قراءة سجل الاستخدام المحلي؛ تم الإيقاف لمنع تكرار المقاطع: {e}") from e
 
 
 def load_history():
@@ -279,44 +406,55 @@ def load_history():
             r = requests.get(url, headers=headers, timeout=15)
             if r.status_code == 200:
                 content = base64.b64decode(r.json()["content"]).decode("utf-8")
-                data = json.loads(content)
+                data = normalize_history(json.loads(content))
                 with open(HISTORY_FILE, "w", encoding="utf-8") as f:
                     json.dump(data, f, ensure_ascii=False, indent=2)
                 return data
             if r.status_code == 404:
-                return {"used_ayahs": [], "used_video_ids": []}
+                # لا تتجاهل السجل المحلي إذا لم يُنشأ الملف على GitHub بعد.
+                return read_local_history()
             r.raise_for_status()
         except Exception as e:
             if os.path.exists(HISTORY_FILE):
                 print(f"⚠️ تعذر جلب history.json من GitHub، سيتم استخدام النسخة المحلية: {e}")
-                with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            raise RuntimeError(f"فشل جلب history.json من GitHub ولا توجد نسخة محلية؛ تم الإيقاف لحماية السجل: {e}")
+                return read_local_history()
+            raise RuntimeError(f"فشل جلب history.json من GitHub ولا توجد نسخة محلية؛ تم الإيقاف لحماية السجل: {e}") from e
 
-    if os.path.exists(HISTORY_FILE):
-        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {"used_ayahs": [], "used_video_ids": []}
+    return read_local_history()
 
 
 def save_history(history):
-    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+    """يحفظ السجل محلياً بطريقة ذرية أولاً، ثم يحاول مزامنته مع GitHub."""
+    history = normalize_history(history)
+    temp_history_path = HISTORY_FILE + ".tmp"
+    with open(temp_history_path, "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temp_history_path, HISTORY_FILE)
 
     if GITHUB_TOKEN and GITHUB_REPO:
         url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{HISTORY_FILE}"
         headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github.v3+json"}
-        get_res = requests.get(url, headers=headers, timeout=15)
-        if get_res.status_code not in (200, 404):
-            get_res.raise_for_status()
-        sha = get_res.json().get("sha") if get_res.status_code == 200 else None
-
         encoded = base64.b64encode(json.dumps(history, ensure_ascii=False, indent=2).encode("utf-8")).decode("utf-8")
-        payload = {"message": "Update history.json", "content": encoded}
-        if sha:
-            payload["sha"] = sha
-        put_res = requests.put(url, headers=headers, json=payload, timeout=15)
-        put_res.raise_for_status()
+
+        for attempt in range(3):
+            try:
+                get_res = requests.get(url, headers=headers, timeout=15)
+                if get_res.status_code not in (200, 404):
+                    time.sleep(1.0)
+                    continue
+                sha = get_res.json().get("sha") if get_res.status_code == 200 else None
+                payload = {"message": "Update history.json", "content": encoded}
+                if sha:
+                    payload["sha"] = sha
+                put_res = requests.put(url, headers=headers, json=payload, timeout=15)
+                if put_res.ok:
+                    return
+                time.sleep(1.0)
+            except Exception:
+                time.sleep(1.0)
+        print("⚠️ تعذرت مزامنة history.json عبر API لحظياً؛ تم الحفظ محلياً وسيُرفع مع الدفعة.")
 
 
 def run_ffmpeg(cmd):
@@ -336,95 +474,72 @@ def get_media_duration(file_path):
     return float(result.stdout.strip())
 
 
-def prepare_clean_ayah_wav(mp3_path, wav_path):
-    """يحوّل MP3 إلى WAV قياسي ويزيل الصمت الرقمي الميت (< -45dB) من الأطراف فقط دون لمس التلاوة."""
-    trim_filter = (
-        "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:detection=peak,"
-        "areverse,"
-        "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:detection=peak,"
-        "areverse"
+def validate_rendered_video(file_path, expected_duration):
+    """يتحقق من سلامة ملف MP4 ومدد الصوت والصورة وأبعاد الفيديو قبل اعتماده."""
+    if not os.path.isfile(file_path) or os.path.getsize(file_path) < 1024:
+        raise RuntimeError("ملف الفيديو الناتج مفقود أو أصغر من الحجم المتوقع.")
+
+    cmd = [
+        "ffprobe", "-v", "error", "-show_entries",
+        "format=duration:stream=codec_type,duration,width,height",
+        "-of", "json", file_path
+    ]
+    result = subprocess.run(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, check=True
     )
+    metadata = json.loads(result.stdout)
+    streams = metadata.get("streams", [])
+    video_streams = [s for s in streams if s.get("codec_type") == "video"]
+    audio_streams = [s for s in streams if s.get("codec_type") == "audio"]
+    if len(video_streams) != 1 or len(audio_streams) != 1:
+        raise RuntimeError("الفيديو الناتج يجب أن يحتوي مسار صورة واحداً ومسار صوت واحداً بالضبط.")
+
+    video = video_streams[0]
+    audio = audio_streams[0]
+    if (video.get("width"), video.get("height")) != (1080, 1920):
+        raise RuntimeError(
+            f"أبعاد الفيديو غير صحيحة: {video.get('width')}x{video.get('height')} بدلاً من 1080x1920."
+        )
+
+    format_duration = float(metadata.get("format", {}).get("duration", 0) or 0)
+    video_duration = float(video.get("duration", format_duration) or format_duration)
+    audio_duration = float(audio.get("duration", format_duration) or format_duration)
+    tolerance = 0.12  # هامش تقني صغير لا يتجاوز عدة إطارات عند 30 FPS.
+
+    if format_duration < expected_duration - tolerance:
+        raise RuntimeError(
+            f"مدة ملف MP4 أقصر من المطلوب: {format_duration:.3f}s من أصل {expected_duration:.3f}s."
+        )
+    if video_duration < expected_duration - tolerance:
+        raise RuntimeError(
+            f"مسار الصورة أقصر من المطلوب: {video_duration:.3f}s من أصل {expected_duration:.3f}s."
+        )
+    if audio_duration < expected_duration - tolerance:
+        raise RuntimeError(
+            f"مسار الصوت أقصر من المطلوب: {audio_duration:.3f}s من أصل {expected_duration:.3f}s."
+        )
+    return {
+        "duration": format_duration,
+        "video_duration": video_duration,
+        "audio_duration": audio_duration,
+        "width": video["width"],
+        "height": video["height"],
+    }
+
+
+def prepare_clean_ayah_wav(mp3_path, wav_path):
+    """يفك ترميز ملف الآية كاملاً إلى WAV دون حذف الصمت أو قص بدايتها ونهايتها."""
     run_ffmpeg([
         "ffmpeg", "-y", "-i", mp3_path,
-        "-af", trim_filter,
+        "-map", "0:a:0", "-vn",
         "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
         wav_path
     ])
     dur = get_media_duration(wav_path)
     if dur < 0.4:
-        run_ffmpeg([
-            "ffmpeg", "-y", "-i", mp3_path,
-            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
-            wav_path
-        ])
-        dur = get_media_duration(wav_path)
+        raise RuntimeError("ملف التلاوة أقصر من الحد المتوقع؛ رُفض لتجنب إنتاج مقطع ناقص.")
     return dur
-
-
-def get_ayah1_pure_text(surah):
-    """يجلب النص الصافي للآية الأولى بدون البسملة المدمجة في بعض واجهات API."""
-    if surah not in SURAH_TEXT_CACHE:
-        try:
-            r = requests.get(f"https://api.alquran.cloud/v1/surah/{surah}", timeout=12)
-            if r.status_code == 200:
-                ayahs = r.json().get("data", {}).get("ayahs", [])
-                SURAH_TEXT_CACHE[surah] = {a["numberInSurah"]: a["text"] for a in ayahs}
-        except Exception:
-            SURAH_TEXT_CACHE[surah] = {}
-
-    raw = SURAH_TEXT_CACHE.get(surah, {}).get(1, "")
-    if surah not in (1, 9) and raw:
-        # إزالة نص البسملة من بداية الآية الأولى في استجابة alquran.cloud لحساب طول الآية بدقة
-        parts = raw.split(" ")
-        if len(parts) > 4 and "بِسْمِ" in parts[0] and "ٱلرَّحِيمِ" in parts[3]:
-            raw = " ".join(parts[4:])
-    return raw.strip()
-
-
-def detect_basmala_split(surah, wav_path, total_dur, profile_key):
-    """يكتشف بدقة إذا كان ملف الآية الأولى يحتوي على البسملة ويحدد ثانية الانتقال إلى الآية الأولى."""
-    if surah in (1, 9):
-        return 0.0
-
-    pure_text = get_ayah1_pure_text(surah)
-    pure_chars = len(re.sub(r"\s+", "", strip_arabic_diacritics(pure_text))) if pure_text else 24
-    sec_per_char = RECITER_PROFILES[profile_key]["sec_per_char"]
-    expected_ayah1_dur = max(1.6, pure_chars * sec_per_char)
-
-    # إذا كانت مدة الملف قريبة من مدة الآية الأولى وحدها، فالملف لا يحتوي على بسملة
-    if total_dur < expected_ayah1_dur + 2.3:
-        return 0.0
-
-    # البحث عن سكتة الفصل الطبيعية بين نهاية البسملة وبداية الآية الأولى
-    win_end = min(7.2, total_dur - 1.0)
-    if win_end > 2.4:
-        cmd = [
-            "ffmpeg", "-hide_banner", "-t", f"{win_end:.2f}", "-i", wav_path,
-            "-af", "silencedetect=noise=-34dB:d=0.18",
-            "-f", "null", "-"
-        ]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        err = res.stderr or ""
-        starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", err)]
-        ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", err)]
-
-        best_split = None
-        for st, en in zip(starts, ends):
-            mid = (st + en) / 2.0
-            if 2.2 <= mid <= 6.8 and (total_dur - mid) >= 1.2:
-                best_split = mid
-                break
-        if best_split is not None:
-            return round(best_split, 3)
-
-    # تقدير نسبي احتياطي في حال وصل القارئ البسملة بالآية بنَفَس واحد
-    if total_dur >= expected_ayah1_dur + 2.7:
-        basmala_ratio = 19.0 / (19.0 + max(8, pure_chars))
-        est = min(4.8, max(2.7, total_dur * basmala_ratio))
-        if (total_dur - est) >= 1.2:
-            return round(est, 3)
-
-    return 0.0
 
 
 def fetch_and_validate_mushaf_png(surah, ayah):
@@ -498,17 +613,7 @@ def fetch_tafsir(surah, ayah):
                     time.sleep(0.5)
                 continue
 
-    try:
-        r = requests.get(f"https://api.alquran.cloud/v1/ayah/{surah}:{ayah}/ar.muyassar", timeout=12)
-        if r.status_code == 200:
-            raw_text = r.json().get("data", {}).get("text", "") or ""
-            clean = re.sub(r"<[^>]+>", "", raw_text)
-            clean = re.sub(r"\[\s*\d+\s*\]", "", clean)
-            clean = re.sub(r"\s+", " ", clean).strip()
-            if clean:
-                return clean
-    except Exception:
-        pass
+    # لا نستبدل «المختصر» بتفسير آخر بصمت؛ عند تعذر المصدرين لا نعرض تفسيراً غير مطابق للاختيار.
     return ""
 
 
@@ -715,6 +820,18 @@ def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
         key = f"{profile_key}:{surah}:{ayah}"
         if key in used_set:
             return None
+
+        basmala_split = 0.0
+        basmala_img = None
+        if ayah == 1:
+            basmala_split = detect_basmala_split(surah, profile_key)
+            if basmala_split is None:
+                return None
+            if basmala_split > 0.0:
+                basmala_img = fetch_and_validate_mushaf_png(1, 1)
+                if not basmala_img:
+                    return None
+
         audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
         mp3_path = os.path.join(WORK_DIR, f"{profile_key}_{surah:03d}_{ayah:03d}.mp3")
         wav_path = os.path.join(WORK_DIR, f"{profile_key}_{surah:03d}_{ayah:03d}.wav")
@@ -725,13 +842,11 @@ def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
             with open(mp3_path, "wb") as f:
                 f.write(r.content)
             dur = prepare_clean_ayah_wav(mp3_path, wav_path)
+            if basmala_split > 0.0 and (dur - basmala_split) < 0.8:
+                return None
             raw_img = fetch_and_validate_mushaf_png(surah, ayah)
             if not raw_img:
                 return None
-            basmala_split = detect_basmala_split(surah, wav_path, dur, profile_key) if ayah == 1 else 0.0
-            basmala_img = fetch_and_validate_mushaf_png(1, 1) if basmala_split > 0 else None
-            if basmala_split > 0 and not basmala_img:
-                basmala_split = 0.0
         except Exception:
             return None
 
@@ -753,78 +868,8 @@ def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
     return None
 
 
-def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_set):
-    if start_ayah < 1:
-        return None
-    os.makedirs(WORK_DIR, exist_ok=True)
-    prof = RECITER_PROFILES[profile_key]
-    base_audio_url = prof["url"]
-    candidates = []
-    total_audio_dur = 0.0
-
-    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 16) + 1):
-        key = f"{profile_key}:{surah}:{ayah}"
-        if key in used_set:
-            break
-
-        audio_url = f"{base_audio_url}/{surah:03d}{ayah:03d}.mp3"
-        mp3_path = os.path.join(WORK_DIR, f"{profile_key}_{surah:03d}_{ayah:03d}.mp3")
-        wav_path = os.path.join(WORK_DIR, f"{profile_key}_{surah:03d}_{ayah:03d}.wav")
-        try:
-            r = requests.get(audio_url, timeout=12)
-            if r.status_code != 200:
-                break
-            with open(mp3_path, "wb") as f:
-                f.write(r.content)
-            dur = prepare_clean_ayah_wav(mp3_path, wav_path)
-            raw_img = fetch_and_validate_mushaf_png(surah, ayah)
-            if not raw_img:
-                break
-            basmala_split = detect_basmala_split(surah, wav_path, dur, profile_key) if ayah == 1 else 0.0
-            basmala_img = fetch_and_validate_mushaf_png(1, 1) if basmala_split > 0 else None
-            if basmala_split > 0 and not basmala_img:
-                basmala_split = 0.0
-        except Exception:
-            break
-
-        next_gaps = len(candidates) * INTER_AYAH_GAP
-        if total_audio_dur + dur + next_gaps + prof["pad_sec"] <= prof["max_sec"]:
-            candidates.append({
-                "key": key,
-                "ayah": ayah,
-                "audio": wav_path,
-                "raw_img": raw_img,
-                "duration": dur,
-                "basmala_split": basmala_split,
-                "basmala_img": basmala_img
-            })
-            total_audio_dur += dur
-        else:
-            break
-
-    best_idx = None
-    best_score = -1.0
-
-    for idx in range(len(candidates)):
-        gaps_dur = idx * INTER_AYAH_GAP
-        cur_dur = sum(x["duration"] for x in candidates[:idx + 1]) + gaps_dur + prof["pad_sec"]
-        if prof["min_sec"] <= cur_dur <= prof["max_sec"]:
-            if cur_dur <= prof["ideal_max_sec"]:
-                score = 100.0 + cur_dur
-            else:
-                score = 50.0 - (cur_dur - prof["ideal_max_sec"])
-            if score > best_score:
-                best_score = score
-                best_idx = idx
-
-    if best_idx is not None:
-        return candidates[:best_idx + 1]
-
-    return None
-
-
 def attach_visuals(surah, surah_name, reciter_name, timed_items):
-    """يجهّز لوحات المصحف والتفسير (مع لوحة البسملة عند وجودها) متزامنة بدقة مع الصوت."""
+    """يجهّز لوحات المصحف والتفسير (مع لوحة البسملة عند توثيقها) متزامنة بدقة مع الصوت."""
     start_a = timed_items[0]["ayah"]
     end_a = timed_items[-1]["ayah"]
     ayah_label = f"الآية {start_a}" if start_a == end_a else f"الآيات ({start_a} - {end_a})"
@@ -840,7 +885,6 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items):
         basmala_split = item.get("basmala_split", 0.0)
         basmala_img = item.get("basmala_img")
 
-        # أضف فاصل التنفس (0.15s) إلى مدة عرض الآية الحالية حتى تتغير اللوحة لحظة بدء الآية التالية
         gap_tail = INTER_AYAH_GAP if idx < num_items - 1 else 0.0
         ayah_display_dur = max(0.5, item["duration"] - basmala_split) + gap_tail
 
@@ -852,6 +896,10 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items):
             visual_segments.append({"overlay": ov_basmala, "duration": basmala_split})
 
         tafsir_text = fetch_tafsir(surah, ayah)
+        if not tafsir_text:
+            raise RuntimeError(
+                f"تعذر جلب المختصر في التفسير للآية {surah}:{ayah}؛ تم إيقاف المقطع بدلاً من استبدال التفسير أو إخفائه."
+            )
         chunks = split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=46)
 
         if not chunks:
@@ -894,7 +942,7 @@ def is_clean_nature_hit(hit, min_duration=10):
 
 
 def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
-    """يسحب 2 إلى 3 مشاهد طبيعة مختلفة لتتلاشى في بعضها بهدوء دون أي تكرار."""
+    """يسحب 2 إلى 3 مشاهد طبيعة مختلفة لتتلاشى في بعضها بهدوء دون كشف مفتاح API في السجلات."""
     if not PIXABAY_API_KEY:
         raise RuntimeError("متغير PIXABAY_API_KEY غير مضبوط في إعدادات السيرفر.")
 
@@ -922,15 +970,17 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
                 "page": random.randint(1, 10),
                 "per_page": 35
             }
-            resp = requests.get(url, params=params, timeout=15)
-            resp.raise_for_status()
-            hits = resp.json().get("hits", [])
-
-            if not hits:
-                params["page"] = 1
+            try:
                 resp = requests.get(url, params=params, timeout=15)
-                resp.raise_for_status()
-                hits = resp.json().get("hits", [])
+                if resp.status_code == 400 and params["page"] > 1:
+                    params["page"] = 1
+                    resp = requests.get(url, params=params, timeout=15)
+            except requests.RequestException as e:
+                raise RuntimeError(f"تعذر الاتصال بخدمة Pixabay ({type(e).__name__})") from None
+
+            if not resp.ok:
+                raise RuntimeError(f"Pixabay error {resp.status_code}")
+            hits = resp.json().get("hits", [])
 
             random.shuffle(hits)
             ordered_hits = sorted(
@@ -956,7 +1006,8 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
                 bg_path = os.path.join(WORK_DIR, f"bg_{len(selected_clips)}.mp4")
                 try:
                     with requests.get(v_url, stream=True, timeout=45) as r:
-                        r.raise_for_status()
+                        if not r.ok:
+                            continue
                         with open(bg_path, "wb") as f:
                             for chunk in r.iter_content(chunk_size=8192):
                                 f.write(chunk)
@@ -985,12 +1036,13 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
             break
 
     if not selected_clips:
-        if allow_reset and history["used_video_ids"]:
-            print("🔄 تم استخدام جميع خلفيات Pixabay المتاحة، جاري تجديد القائمة تلقائياً...")
-            history["used_video_ids"] = []
-            save_history(history)
-            return fetch_nature_backgrounds(history, target_duration, allow_reset=False)
         raise RuntimeError("لم يتم العثور على خلفيات طبيعية مناسبة في Pixabay.")
+
+    # لا نعيد خلفية غير كافية ثم نعتمد على تجميد آخر إطار لإكمال الفيديو.
+    if covered_dur + 0.05 < needed_dur:
+        raise RuntimeError(
+            f"مدة الخلفيات غير كافية: المتاح {covered_dur:.2f}s والمطلوب {needed_dur:.2f}s؛ أُلغي الإنتاج حفاظاً على اكتمال الفيديو."
+        )
 
     BATCH_UPLOADERS.update(local_uploaders)
     return selected_clips
@@ -998,6 +1050,9 @@ def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
 
 def render_video(surah_num, surah_name, timed_items, visual_segments, profile_key, history, label=""):
     prof = RECITER_PROFILES[profile_key]
+    if not timed_items or not visual_segments:
+        raise RuntimeError("بيانات التوقيت أو المقاطع المرئية فارغة؛ تم إيقاف الإنتاج.")
+
     start_ayah = timed_items[0]["ayah"]
     end_ayah = timed_items[-1]["ayah"]
     display_label = label or ("تلاوة مجودة خاشعة" if "mujawwad" in profile_key else "تلاوة مرتلة خاشعة")
@@ -1009,7 +1064,20 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         t_cursor += seg["duration"]
 
     pad_s = prof["pad_sec"]
-    total_video_dur = min(prof["max_sec"], t_cursor + pad_s)
+    audio_timeline_dur = sum(float(item["duration"]) for item in timed_items) + max(0, len(timed_items) - 1) * INTER_AYAH_GAP
+    visual_timeline_dur = sum(float(seg["duration"]) for seg in visual_segments)
+    if t_cursor <= 0 or pad_s <= 0:
+        raise RuntimeError("بيانات التوقيت أو المقاطع المرئية غير صالحة؛ تم إيقاف الإنتاج.")
+    if abs(audio_timeline_dur - visual_timeline_dur) > 0.08:
+        raise RuntimeError(
+            f"عدم تطابق توقيت الصوت والصورة: صوت={audio_timeline_dur:.3f}s، صورة={visual_timeline_dur:.3f}s."
+        )
+
+    total_video_dur = t_cursor + pad_s
+    if total_video_dur > prof["max_sec"] + 0.001:
+        raise RuntimeError(
+            f"مدة المقطع {total_video_dur:.2f}s تتجاوز السقف {prof['max_sec']:.2f}s؛ لن يتم قص التلاوة تلقائياً."
+        )
     fade_start = max(0.0, total_video_dur - 1.0)
     afade_start = max(0.0, total_video_dur - 0.85)
 
@@ -1020,6 +1088,10 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
 
     output_filename = f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}.mp4"
     output_path = os.path.join(OUTPUT_DIR, output_filename)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    os.makedirs(WORK_DIR, exist_ok=True)
+    render_path = os.path.join(WORK_DIR, f"rendering_{output_filename}")
+    compressed_path = os.path.join(WORK_DIR, f"compressed_{output_filename}")
 
     cmd = ["ffmpeg", "-y"]
     for clip in bg_clips:
@@ -1031,11 +1103,11 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
 
     filter_parts = []
     for i in range(num_bg):
-        # حركة انزياح سينمائية هادئة جداً تمنح الخلفية حياة دون أي تشويش على القراءة
+        # حركة انزياح سينمائية هادئة جداً محددة بالبكسل (43 أفقياً، 77 رأسياً)
         filter_parts.append(
             f"[{i}:v]setpts={BG_SLOW_FACTOR:.2f}*PTS,fps=30,"
             f"scale=1166:2074:force_original_aspect_ratio=increase,"
-            f"crop=1080:1920:'(iw-1080)/2+((iw-1080)/2)*sin(t*0.18)':'(ih-1920)/2+((ih-1920)/2)*cos(t*0.14)',"
+            f"crop=1080:1920:'(iw-1080)/2+43*sin(t*0.18)':'(ih-1920)/2+77*cos(t*0.14)',"
             f"setsar=1,format=yuv420p[bg_raw_{i}]"
         )
 
@@ -1083,7 +1155,7 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
 
     filter_parts.append(
         f"[raw_a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,"
-        f"afade=t=in:st=0:d=0.16,apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.3f}:d=0.85[aout]"
+        f"apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.3f}:d=0.85[aout]"
     )
 
     cmd.extend([
@@ -1096,23 +1168,28 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         "-preset", "veryfast", "-profile:v", "high", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
         "-c:a", "aac", "-ar", "44100", "-b:a", "192k",
-        output_path
+        render_path
     ])
 
     run_ffmpeg(cmd)
+    validate_rendered_video(render_path, total_video_dur)
 
     max_bytes = 48 * 1024 * 1024
-    if os.path.getsize(output_path) > max_bytes:
+    if os.path.getsize(render_path) > max_bytes:
         target_v_kbps = max(1200, int((44 * 1024 * 8) / total_video_dur) - 192)
-        compressed_path = os.path.join(WORK_DIR, "compressed.mp4")
         run_ffmpeg([
-            "ffmpeg", "-y", "-i", output_path,
+            "ffmpeg", "-y", "-i", render_path,
             "-c:v", "libx264", "-b:v", f"{target_v_kbps}k",
             "-maxrate", f"{target_v_kbps}k", "-bufsize", f"{target_v_kbps * 2}k",
             "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
             "-c:a", "copy", compressed_path
         ])
-        shutil.move(compressed_path, output_path)
+        validate_rendered_video(compressed_path, total_video_dur)
+        os.replace(compressed_path, render_path)
+
+    # لا نستبدل أي فيديو سليم سابق إلا بعد نجاح التحقق من الناتج الجديد.
+    validate_rendered_video(render_path, total_video_dur)
+    shutil.move(render_path, output_path)
 
     for item in timed_items:
         history["used_ayahs"].append(item["key"])
@@ -1152,7 +1229,7 @@ def is_profile_online(profile_key):
         return False
 
 
-def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allow_reset=True):
+def select_and_build_clip(surahs_map, history, target_reciter, allow_reset=True):
     used_set = set(history["used_ayahs"])
 
     reciter_profiles = [
@@ -1185,91 +1262,149 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
                 timed, visuals, profile_key, history, label=label
             )
 
-    random.shuffle(reciter_profiles)
-    all_surahs = [s for s in surahs_list if s["numberOfAyahs"] >= 3]
-    random.shuffle(all_surahs)
-    attempts = 0
-
-    for s_info in all_surahs:
-        surah_num = s_info["number"]
-        max_ayahs = s_info["numberOfAyahs"]
-        candidate_starts = list(range(1, max_ayahs + 1))
-        random.shuffle(candidate_starts)
-
-        for start_ayah in candidate_starts[:4]:
-            for profile_key in reciter_profiles:
-                if f"{profile_key}:{surah_num}:{start_ayah}" in used_set:
-                    continue
-                attempts += 1
-                if attempts > 25:
-                    break
-                if os.path.exists(WORK_DIR):
-                    shutil.rmtree(WORK_DIR)
-                os.makedirs(WORK_DIR, exist_ok=True)
-
-                timed = probe_timed_ayahs(surah_num, start_ayah, max_ayahs, profile_key, used_set)
-                if timed:
-                    surah_name = s_info["name"]
-                    reciter_name = RECITER_PROFILES[profile_key]["reciter_name"]
-                    visuals = attach_visuals(surah_num, surah_name, reciter_name, timed)
-                    return render_video(
-                        surah_num, surah_name,
-                        timed, visuals, profile_key, history
-                    )
-            if attempts > 25:
-                break
-        if attempts > 25:
-            break
-
     if allow_reset and history["used_ayahs"]:
-        print("🔄 اكتملت الدورة! جاري تجديد السجل تلقائياً...")
+        print("🔄 اكتملت دورة المقاطع المختارة! جاري تجديد السجل تلقائياً...")
         history["used_ayahs"] = []
         save_history(history)
-        return select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allow_reset=False)
+        return select_and_build_clip(surahs_map, history, target_reciter, allow_reset=False)
 
     raise RuntimeError(f"تعذر توليد مقطع جديد للقارئ: {target_reciter}")
+
+
+def save_batch_atomic(batch_items):
+    """يحفظ pending_batch.json ذرياً حتى لا يتلف الملف عند انقطاع الكتابة."""
+    batch_dir = os.path.dirname(os.path.abspath(BATCH_FILE))
+    os.makedirs(batch_dir, exist_ok=True)
+    temp_path = f"{BATCH_FILE}.{os.getpid()}.tmp"
+
+    try:
+        with open(temp_path, "w", encoding="utf-8") as f:
+            json.dump(batch_items, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        # يجب أن يكون الملف المؤقت في المجلد نفسه لضمان أن الاستبدال ذري.
+        os.replace(temp_path, BATCH_FILE)
+    finally:
+        if os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+
+
+def load_existing_batch_by_reciter():
+    """يقرأ الدفعة السابقة لحماية فيديوهات القراء الآخرين إذا تعثّر أحد القراء اليوم."""
+    existing = {}
+    if os.path.exists(BATCH_FILE):
+        try:
+            with open(BATCH_FILE, "r", encoding="utf-8") as f:
+                old_items = json.load(f)
+            for item in old_items:
+                rec_id = item.get("reciter_id")
+                fp = item.get("file_path", "")
+                if rec_id and fp and os.path.exists(fp):
+                    existing[rec_id] = item
+        except Exception:
+            pass
+    return existing
+
+
+def validate_curated_gems(surahs_map):
+    """يتحقق من أرقام السور وحدود الآيات قبل بدء أي عملية إنتاج."""
+    seen = set()
+    errors = []
+    unverified_basmala = []
+
+    for index, gem in enumerate(CURATED_GEMS, start=1):
+        if not isinstance(gem, (tuple, list)) or len(gem) != 5:
+            errors.append(f"العنصر رقم {index}: بنية غير صحيحة")
+            continue
+        surah, start_ayah, end_ayah, profile_key, _label = gem
+        if profile_key not in RECITER_PROFILES:
+            errors.append(f"العنصر رقم {index}: ملف القارئ غير معروف ({profile_key})")
+            continue
+        if surah not in surahs_map:
+            errors.append(f"العنصر رقم {index}: السورة غير موجودة ({surah})")
+            continue
+        total_ayahs = surahs_map[surah].get("numberOfAyahs")
+        if (
+            not isinstance(total_ayahs, int)
+            or not isinstance(start_ayah, int)
+            or not isinstance(end_ayah, int)
+            or not (1 <= start_ayah <= end_ayah <= total_ayahs)
+        ):
+            errors.append(
+                f"العنصر رقم {index}: مدى الآيات غير صالح ({surah}:{start_ayah}-{end_ayah})، عدد آيات السورة {total_ayahs}"
+            )
+        identity = (surah, start_ayah, end_ayah, profile_key)
+        if identity in seen:
+            errors.append(f"العنصر رقم {index}: مقطع مكرر ({identity})")
+        seen.add(identity)
+        if start_ayah == 1 and surah not in (1, 9) and (profile_key, surah) not in BASMALA_SPLIT:
+            unverified_basmala.append(f"{profile_key} - السورة {surah}")
+
+    if errors:
+        raise RuntimeError("فشل التحقق من قائمة المقاطع القرآنية:\n- " + "\n- ".join(errors))
+
+    print(f"✅ تم التحقق من حدود {len(CURATED_GEMS)} مقطعاً مقابل بيانات السور.")
+    if unverified_basmala:
+        print("⚠️ مقاطع الآية الأولى التي لا تملك توثيقاً للبسملة وستُستبعد تلقائياً:")
+        for item in unverified_basmala:
+            print(f"   - {item}")
 
 
 def run_daily_batch():
     if not features.check("raqm"):
         raise RuntimeError("دعم تشكيل العربية (libraqm) غير متوفر في Pillow؛ تم الإيقاف لمنع تقطع نص التفسير.")
 
-    surahs_list = requests.get("https://api.alquran.cloud/v1/surah", timeout=15).json()["data"]
-    surahs_map = {s["number"]: s for s in surahs_list}
+    surah_response = requests.get("https://api.alquran.cloud/v1/surah", timeout=15)
+    surah_response.raise_for_status()
+    surah_payload = surah_response.json()
+    if surah_payload.get("code") != 200 or not isinstance(surah_payload.get("data"), list):
+        raise RuntimeError("تعذر الحصول على بيانات السور بصورة صحيحة؛ تم إيقاف الإنتاج.")
+    surahs_map = {s["number"]: s for s in surah_payload["data"]}
+    validate_curated_gems(surahs_map)
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     history = load_history()
     BATCH_UPLOADERS.clear()
-    batch = []
 
-    for idx, reciter_id in enumerate(DAILY_SLOTS[:DAILY_LIMIT], start=1):
+    slots = DAILY_SLOTS[:DAILY_LIMIT]
+    batch_by_reciter = load_existing_batch_by_reciter()
+    succeeded_count = 0
+
+    for idx, reciter_id in enumerate(slots, start=1):
         print(f"⏳ [{idx}/{DAILY_LIMIT}] جاري تجهيز تلاوة: {reciter_id}...")
         try:
-            clip_info = select_and_build_clip(surahs_map, surahs_list, history, reciter_id)
-            batch.append(clip_info)
-            with open(BATCH_FILE, "w", encoding="utf-8") as f:
-                json.dump(batch, f, ensure_ascii=False, indent=2)
+            clip_info = select_and_build_clip(surahs_map, history, reciter_id)
+            batch_by_reciter[reciter_id] = clip_info
+            succeeded_count += 1
+            ordered_batch = [batch_by_reciter[r] for r in slots if r in batch_by_reciter]
+            save_batch_atomic(ordered_batch)
             print(f"✅ [{idx}/{DAILY_LIMIT}] {clip_info['reciter_short']} -> {clip_info['file_path']} ({clip_info['duration']}s)")
         except Exception as e:
-            print(f"❌ فشل مقطع {reciter_id}: {e}")
+            print(f"❌ فشل مقطع {reciter_id} (تم الإبقاء على مقطعه السابق إن وُجد): {e}")
             continue
 
-    if batch:
-        active_files = {os.path.basename(x["file_path"]) for x in batch}
-        for fname in os.listdir(OUTPUT_DIR):
-            fp = os.path.join(OUTPUT_DIR, fname)
-            if os.path.isfile(fp) and fname not in active_files:
-                try:
-                    os.remove(fp)
-                except OSError:
-                    pass
-    else:
+    if succeeded_count == 0:
         raise RuntimeError("فشل توليد جميع المقاطع في هذه الدفعة؛ تم الإبقاء على فيديوهات الدفعة السابقة.")
+
+    final_batch = [batch_by_reciter[r] for r in slots if r in batch_by_reciter]
+    save_batch_atomic(final_batch)
+
+    active_files = {os.path.basename(x["file_path"]) for x in final_batch}
+    for fname in os.listdir(OUTPUT_DIR):
+        fp = os.path.join(OUTPUT_DIR, fname)
+        if os.path.isfile(fp) and fname not in active_files:
+            try:
+                os.remove(fp)
+            except OSError:
+                pass
 
     if os.path.exists(WORK_DIR):
         shutil.rmtree(WORK_DIR)
 
-    print(f"🎉 اكتملت الدفعة بنجاح ({len(batch)}/{DAILY_LIMIT})!")
+    print(f"🎉 اكتملت الدفعة بنجاح ({succeeded_count}/{DAILY_LIMIT} مقاطع جديدة، الإجمالي بالموقع: {len(final_batch)})!")
 
 
 if __name__ == "__main__":
