@@ -2,6 +2,8 @@ import os
 import re
 import sys
 import json
+import math
+import time
 import base64
 import random
 import shutil
@@ -20,9 +22,10 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 
 DAILY_LIMIT = 5
-PAD_SEC = 1.2
 BG_SLOW_FACTOR = 1.18     # تبطيء هادئ لحركة الطبيعة (حوالي 85% من السرعة الأصلية)
 BG_XFADE_SEC = 2.0        # مدة التلاشي الناعم بين كل مشهد طبيعي والذي يليه
+INTER_AYAH_GAP = 0.15     # فاصل تنفس طبيعي موحّد بين الآيات بعد إزالة الصمت الرقمي الميت
+MAX_STORY_SEC = 58.0      # سقف صارم يناسب ستوري واحد كامل (أقل من 60 ثانية)
 MAX_MUSHAF_ASPECT = 0.72  # الحد الأقصى لنسبة ارتفاع صورة الآية إلى عرضها (لمنع الآيات العملاقة)
 
 WATERMARK_TEXT = ""
@@ -31,7 +34,10 @@ OUTPUT_DIR = "daily_videos"
 HISTORY_FILE = "history.json"
 BATCH_FILE = "pending_batch.json"
 
-# البصمة الصوتية والإخراجية المخصصة لكل قارئ
+SURAH_TEXT_CACHE = {}
+BATCH_UPLOADERS = set()
+
+# البصمة الصوتية والإخراجية المخصصة لكل قارئ (جميعها بسقف 58 ثانية للستوري الواحد)
 RECITER_PROFILES = {
     "minshawi_mujawwad": {
         "reciter_id": "minshawi",
@@ -39,9 +45,10 @@ RECITER_PROFILES = {
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps",
         "min_sec": 20.0,
-        "max_sec": 75.0,
+        "max_sec": MAX_STORY_SEC,
         "ideal_max_sec": 46.0,
-        "pad_sec": 1.3,
+        "pad_sec": 1.2,
+        "sec_per_char": 0.16,
         "echo": "aecho=0.85:0.90:55:0.22",
         "hashtags": ["#قرآن", "#المنشاوي", "#المنشاوي_مجود", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
@@ -51,9 +58,10 @@ RECITER_PROFILES = {
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Murattal_128kbps",
         "min_sec": 20.0,
-        "max_sec": 65.0,
+        "max_sec": MAX_STORY_SEC,
         "ideal_max_sec": 45.0,
-        "pad_sec": 1.2,
+        "pad_sec": 1.1,
+        "sec_per_char": 0.10,
         "echo": "aecho=0.85:0.90:50:0.20",
         "hashtags": ["#قرآن", "#المنشاوي", "#تلاوات_خاشعة", "#راحة_نفسية", "#القرآن_الكريم"]
     },
@@ -62,10 +70,11 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ عبد الباسط عبد الصمد",
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps",
-        "min_sec": 22.0,
-        "max_sec": 85.0,
-        "ideal_max_sec": 55.0,
-        "pad_sec": 1.4,
+        "min_sec": 20.0,
+        "max_sec": MAX_STORY_SEC,
+        "ideal_max_sec": 48.0,
+        "pad_sec": 1.2,
+        "sec_per_char": 0.17,
         "echo": "aecho=0.88:0.92:45:0.14",
         "hashtags": ["#قرآن", "#عبدالباسط_عبدالصمد", "#تلاوات_خاشعة", "#حنجرة_ذهبية", "#القرآن_الكريم"]
     },
@@ -75,9 +84,10 @@ RECITER_PROFILES = {
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps",
         "min_sec": 20.0,
-        "max_sec": 65.0,
+        "max_sec": MAX_STORY_SEC,
         "ideal_max_sec": 45.0,
-        "pad_sec": 1.2,
+        "pad_sec": 1.1,
+        "sec_per_char": 0.10,
         "echo": "aecho=0.88:0.92:45:0.15",
         "hashtags": ["#قرآن", "#عبدالباسط_عبدالصمد", "#تلاوات_خاشعة", "#القرآن_الكريم", "#سكينة"]
     },
@@ -86,10 +96,11 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمود خليل الحصري",
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps_Mujawwad",
-        "min_sec": 22.0,
-        "max_sec": 70.0,
-        "ideal_max_sec": 50.0,
-        "pad_sec": 1.2,
+        "min_sec": 20.0,
+        "max_sec": MAX_STORY_SEC,
+        "ideal_max_sec": 47.0,
+        "pad_sec": 1.1,
+        "sec_per_char": 0.15,
         "echo": "aecho=0.88:0.92:42:0.13",
         "hashtags": ["#قرآن", "#الحصري", "#محمود_خليل_الحصري", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
@@ -99,9 +110,10 @@ RECITER_PROFILES = {
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps",
         "min_sec": 20.0,
-        "max_sec": 60.0,
+        "max_sec": MAX_STORY_SEC,
         "ideal_max_sec": 45.0,
-        "pad_sec": 1.2,
+        "pad_sec": 1.1,
+        "sec_per_char": 0.10,
         "echo": "aecho=0.88:0.92:40:0.13",
         "hashtags": ["#قرآن", "#الحصري", "#محمود_خليل_الحصري", "#تلاوة_هادئة", "#القرآن_الكريم"]
     },
@@ -110,10 +122,11 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ ياسر الدوسري",
         "short_name": "الدوسري",
         "url": "https://everyayah.com/data/Yasser_Ad-Dussary_128kbps",
-        "min_sec": 22.0,
-        "max_sec": 68.0,
-        "ideal_max_sec": 48.0,
-        "pad_sec": 1.4,
+        "min_sec": 20.0,
+        "max_sec": MAX_STORY_SEC,
+        "ideal_max_sec": 46.0,
+        "pad_sec": 1.2,
+        "sec_per_char": 0.11,
         "echo": "aecho=0.84:0.88:62:0.24",
         "hashtags": ["#قرآن", "#ياسر_الدوسري", "#الشيخ_ياسر_الدوسري", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
@@ -122,10 +135,11 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ ناصر القطامي",
         "short_name": "القطامي",
         "url": "https://everyayah.com/data/Nasser_Alqatami_128kbps",
-        "min_sec": 22.0,
-        "max_sec": 68.0,
-        "ideal_max_sec": 48.0,
-        "pad_sec": 1.5,
+        "min_sec": 20.0,
+        "max_sec": MAX_STORY_SEC,
+        "ideal_max_sec": 46.0,
+        "pad_sec": 1.2,
+        "sec_per_char": 0.11,
         "echo": "aecho=0.85:0.90:58:0.22",
         "hashtags": ["#قرآن", "#ناصر_القطامي", "#الشيخ_ناصر_القطامي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     }
@@ -134,9 +148,13 @@ RECITER_PROFILES = {
 # مرتبة حسب أوقات الذروة اليومية (الصباح، الظهر، المساء، ذروة الليل، آخر الليل)
 DAILY_SLOTS = ["husary", "abdulbasit", "qatami", "minshawi", "dosari"]
 
-# جميع المقاطع المختارة تبدأ من الآية 2 فصاعداً لتجنب تضارب صوت البسملة مع رسم الآية الأولى
+# روائع مختارة تشمل السور الكاملة من الآية 1 والمقاطع الخاشعة بمدة تناسب الستوري الواحد (< 58 ثانية)
 CURATED_GEMS = [
     # --- 1. الشيخ محمد صديق المنشاوي ---
+    (93, 1, 11,  "minshawi_mujawwad", "مقام النهاوند - سورة الضحى كاملة"),
+    (94, 1, 8,   "minshawi_mujawwad", "مقام النهاوند - سورة الشرح كاملة"),
+    (95, 1, 8,   "minshawi_mujawwad", "مقام النهاوند - سورة التين كاملة"),
+    (97, 1, 5,   "minshawi_mujawwad", "مقام النهاوند - سورة القدر كاملة"),
     (31, 12, 13, "minshawi_mujawwad", "مقام النهاوند - وصايا لقمان"),
     (31, 16, 17, "minshawi_mujawwad", "مقام النهاوند - يا بني إنها إن تك مثقال حبة"),
     (12, 83, 86, "minshawi_murattal", "مقام النهاوند - إنما أشكو بثي وحزني إلى الله"),
@@ -148,55 +166,54 @@ CURATED_GEMS = [
     (39, 53, 53, "minshawi_mujawwad", "مقام الحجاز - قل يا عبادي الذين أسرفوا"),
     (25, 63, 67, "minshawi_murattal", "تلاوة مرتلة خاشعة - وعباد الرحمن"),
     (50, 16, 19, "minshawi_murattal", "تلاوة مرتلة خاشعة - ونحن أقرب إليه من حبل الوريد"),
-    (16, 96, 97, "minshawi_mujawwad", "مقام النهاوند - من عمل صالحا من ذكر أو أنثى"),
 
     # --- 2. الشيخ عبد الباسط عبد الصمد ---
-    (93, 2, 11,  "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - من سورة الضحى"),
-    (94, 2, 8,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - من سورة الشرح"),
-    (95, 2, 8,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - من سورة التين"),
-    (81, 15, 29, "abdulbasit_mujawwad", "تلاوة مجودة - فلا أقسم بالخنس"),
-    (82, 2, 8,   "abdulbasit_mujawwad", "تلاوة مجودة - من سورة الانفطار"),
+    (93, 1, 7,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - من سورة الضحى"),
+    (94, 1, 8,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - سورة الشرح كاملة"),
+    (95, 1, 8,   "abdulbasit_mujawwad", "تلاوة مجودة خاشعة - سورة التين كاملة"),
+    (82, 1, 6,   "abdulbasit_mujawwad", "تلاوة مجودة - مطلع سورة الانفطار"),
+    (97, 1, 5,   "abdulbasit_mujawwad", "تلاوة مجودة - سورة القدر كاملة"),
+    (99, 1, 8,   "abdulbasit_mujawwad", "تلاوة مجودة - سورة الزلزلة كاملة"),
+    (103, 1, 3,  "abdulbasit_mujawwad", "تلاوة مجودة - سورة العصر كاملة"),
     (49, 13, 13, "abdulbasit_mujawwad", "تلاوة مجودة - يا أيها الناس إنا خلقناكم"),
-    (24, 35, 35, "abdulbasit_mujawwad", "تلاوة مجودة - الله نور السماوات والأرض"),
-    (55, 2, 13,  "abdulbasit_murattal", "تلاوة مرتلة - علم القرآن"),
+    (55, 1, 13,  "abdulbasit_murattal", "تلاوة مرتلة - مطلع سورة الرحمن"),
     (89, 27, 30, "abdulbasit_mujawwad", "تلاوة مجودة - يا أيتها النفس المطمئنة"),
-    (97, 2, 5,   "abdulbasit_mujawwad", "تلاوة مجودة - من سورة القدر"),
 
     # --- 3. الشيخ محمود خليل الحصري ---
+    (1, 1, 7,    "husary_murattal", "تلاوة محققة خاشعة - سورة الفاتحة"),
     (2, 285, 286, "husary_murattal", "تلاوة محققة خاشعة - آمن الرسول"),
     (3, 190, 194, "husary_murattal", "تلاوة محققة خاشعة - إن في خلق السماوات والأرض"),
     (17, 23, 25,  "husary_mujawwad", "تلاوة مجودة - وقضى ربك ألا تعبدوا إلا إياه"),
-    (23, 2, 11,   "husary_murattal", "تلاوة محققة - الذين هم في صلاتهم خاشعون"),
+    (23, 1, 11,   "husary_murattal", "تلاوة محققة - قد أفلح المؤمنون"),
     (33, 41, 44,  "husary_mujawwad", "تلاوة مجودة - يا أيها الذين آمنوا اذكروا الله"),
     (59, 21, 24,  "husary_murattal", "تلاوة محققة - لو أنزلنا هذا القرآن على جبل"),
-    (67, 2, 5,    "husary_murattal", "تلاوة محققة - الذي خلق الموت والحياة"),
-    (87, 2, 19,   "husary_murattal", "تلاوة محققة - من سورة الأعلى"),
-    (103, 2, 3,   "husary_mujawwad", "تلاوة مجودة - من سورة العصر"),
-    (2, 255, 255, "husary_mujawwad", "تلاوة مجودة - آية الكرسي"),
+    (67, 1, 5,    "husary_murattal", "تلاوة محققة - تبارك الذي بيده الملك"),
+    (87, 1, 15,   "husary_murattal", "تلاوة محققة - مطلع سورة الأعلى"),
+    (112, 1, 4,   "husary_mujawwad", "تلاوة مجودة - سورة الإخلاص كاملة"),
 
     # --- 4. الشيخ ياسر الدوسري ---
     (3, 26, 27,   "dosari", "تلاوة محرابية خاشعة - قل اللهم مالك الملك"),
     (14, 37, 41,  "dosari", "تلاوة خاشعة - دعاء إبراهيم عليه السلام"),
-    (19, 2, 6,    "dosari", "تلاوة خاشعة - ذكر رحمة ربك عبده زكريا"),
-    (20, 2, 8,    "dosari", "تلاوة خاشعة - ما أنزلنا عليك القرآن لتشقى"),
+    (19, 1, 6,    "dosari", "تلاوة خاشعة - مطلع سورة مريم"),
+    (20, 1, 8,    "dosari", "تلاوة خاشعة - مطلع سورة طه"),
     (23, 115, 118,"dosari", "تلاوة خاشعة - أفحسبتم أنما خلقناكم عبثا"),
     (39, 73, 75,  "dosari", "تلاوة خاشعة - وسيق الذين اتقوا ربهم إلى الجنة"),
     (50, 19, 22,  "dosari", "تلاوة خاشعة - وجاءت سكرة الموت بالحق"),
-    (67, 2, 5,    "dosari", "تلاوة خاشعة - الذي خلق الموت والحياة"),
-    (75, 20, 30,  "dosari", "تلاوة خاشعة - كلا بل تحبون العاجلة"),
-    (99, 2, 8,    "dosari", "تلاوة خاشعة - من سورة الزلزلة"),
+    (67, 1, 5,    "dosari", "تلاوة خاشعة - مطلع سورة الملك"),
+    (99, 1, 8,    "dosari", "تلاوة خاشعة - سورة الزلزلة كاملة"),
+    (114, 1, 6,   "dosari", "تلاوة خاشعة - سورة الناس كاملة"),
 
     # --- 5. الشيخ ناصر القطامي ---
-    (6, 59, 61,   "qatami", "تلاوة نجدية خاشعة - وعنده مفاتح الغيب"),
+    (109, 1, 6,   "qatami", "تلاوة نجدية خاشعة - سورة الكافرون كاملة"),
+    (6, 59, 61,   "qatami", "تلاوة خاشعة - وعنده مفاتح الغيب"),
     (10, 61, 64,  "qatami", "تلاوة خاشعة - ألا إن أولياء الله لا خوف عليهم"),
     (18, 107, 110,"qatami", "تلاوة خاشعة - خواتيم سورة الكهف"),
     (27, 60, 62,  "qatami", "تلاوة خاشعة - أمن يجيب المضطر إذا دعاه"),
     (35, 29, 32,  "qatami", "تلاوة خاشعة - إن الذين يتلون كتاب الله"),
     (41, 30, 32,  "qatami", "تلاوة خاشعة - إن الذين قالوا ربنا الله ثم استقاموا"),
     (56, 88, 96,  "qatami", "تلاوة خاشعة - خواتيم سورة الواقعة"),
-    (69, 19, 29,  "qatami", "تلاوة خاشعة - فأما من أوتي كتابه بيمينه"),
     (78, 31, 40,  "qatami", "تلاوة خاشعة - إن للمتقين مفازا"),
-    (91, 2, 15,   "qatami", "تلاوة خاشعة - من سورة الشمس"),
+    (91, 1, 10,   "qatami", "تلاوة خاشعة - مطلع سورة الشمس"),
 ]
 
 BG_QUERIES = [
@@ -246,14 +263,12 @@ EXCLUDED_BG_TAGS = {
     "bird", "birds", "fish"
 }
 
-BATCH_UPLOADERS = set()
-
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 def strip_arabic_diacritics(text):
-    """يزيل حركات التشكيل لتبسيط العناوين مثل اسم السورة في الترويسة."""
-    return re.sub(r"[\u064B-\u065F\u0670]", "", text or "").strip()
+    """يزيل حركات التشكيل لتبسيط العناوين وحساب طول الحروف."""
+    return re.sub(r"[\u064B-\u065F\u0670\u06D6-\u06ED]", "", text or "").strip()
 
 
 def load_history():
@@ -321,14 +336,95 @@ def get_media_duration(file_path):
     return float(result.stdout.strip())
 
 
-def decode_to_standard_wav(mp3_path, wav_path):
-    """يحوّل ملف MP3 إلى WAV قياسي 44.1kHz لقياس المدة بدقة العينات دون المساس بالصوت."""
+def prepare_clean_ayah_wav(mp3_path, wav_path):
+    """يحوّل MP3 إلى WAV قياسي ويزيل الصمت الرقمي الميت (< -45dB) من الأطراف فقط دون لمس التلاوة."""
+    trim_filter = (
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:detection=peak,"
+        "areverse,"
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:detection=peak,"
+        "areverse"
+    )
     run_ffmpeg([
         "ffmpeg", "-y", "-i", mp3_path,
+        "-af", trim_filter,
         "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
         wav_path
     ])
-    return get_media_duration(wav_path)
+    dur = get_media_duration(wav_path)
+    if dur < 0.4:
+        run_ffmpeg([
+            "ffmpeg", "-y", "-i", mp3_path,
+            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+            wav_path
+        ])
+        dur = get_media_duration(wav_path)
+    return dur
+
+
+def get_ayah1_pure_text(surah):
+    """يجلب النص الصافي للآية الأولى بدون البسملة المدمجة في بعض واجهات API."""
+    if surah not in SURAH_TEXT_CACHE:
+        try:
+            r = requests.get(f"https://api.alquran.cloud/v1/surah/{surah}", timeout=12)
+            if r.status_code == 200:
+                ayahs = r.json().get("data", {}).get("ayahs", [])
+                SURAH_TEXT_CACHE[surah] = {a["numberInSurah"]: a["text"] for a in ayahs}
+        except Exception:
+            SURAH_TEXT_CACHE[surah] = {}
+
+    raw = SURAH_TEXT_CACHE.get(surah, {}).get(1, "")
+    if surah not in (1, 9) and raw:
+        # إزالة نص البسملة من بداية الآية الأولى في استجابة alquran.cloud لحساب طول الآية بدقة
+        parts = raw.split(" ")
+        if len(parts) > 4 and "بِسْمِ" in parts[0] and "ٱلرَّحِيمِ" in parts[3]:
+            raw = " ".join(parts[4:])
+    return raw.strip()
+
+
+def detect_basmala_split(surah, wav_path, total_dur, profile_key):
+    """يكتشف بدقة إذا كان ملف الآية الأولى يحتوي على البسملة ويحدد ثانية الانتقال إلى الآية الأولى."""
+    if surah in (1, 9):
+        return 0.0
+
+    pure_text = get_ayah1_pure_text(surah)
+    pure_chars = len(re.sub(r"\s+", "", strip_arabic_diacritics(pure_text))) if pure_text else 24
+    sec_per_char = RECITER_PROFILES[profile_key]["sec_per_char"]
+    expected_ayah1_dur = max(1.6, pure_chars * sec_per_char)
+
+    # إذا كانت مدة الملف قريبة من مدة الآية الأولى وحدها، فالملف لا يحتوي على بسملة
+    if total_dur < expected_ayah1_dur + 2.3:
+        return 0.0
+
+    # البحث عن سكتة الفصل الطبيعية بين نهاية البسملة وبداية الآية الأولى
+    win_end = min(7.2, total_dur - 1.0)
+    if win_end > 2.4:
+        cmd = [
+            "ffmpeg", "-hide_banner", "-t", f"{win_end:.2f}", "-i", wav_path,
+            "-af", "silencedetect=noise=-34dB:d=0.18",
+            "-f", "null", "-"
+        ]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        err = res.stderr or ""
+        starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", err)]
+        ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", err)]
+
+        best_split = None
+        for st, en in zip(starts, ends):
+            mid = (st + en) / 2.0
+            if 2.2 <= mid <= 6.8 and (total_dur - mid) >= 1.2:
+                best_split = mid
+                break
+        if best_split is not None:
+            return round(best_split, 3)
+
+    # تقدير نسبي احتياطي في حال وصل القارئ البسملة بالآية بنَفَس واحد
+    if total_dur >= expected_ayah1_dur + 2.7:
+        basmala_ratio = 19.0 / (19.0 + max(8, pure_chars))
+        est = min(4.8, max(2.7, total_dur * basmala_ratio))
+        if (total_dur - est) >= 1.2:
+            return round(est, 3)
+
+    return 0.0
 
 
 def fetch_and_validate_mushaf_png(surah, ayah):
@@ -380,30 +476,44 @@ def get_arabic_font(size):
 
 
 def fetch_tafsir(surah, ayah):
-    """يجلب الشرح الكامل من «المختصر في تفسير القرآن الكريم» وينظفه من أرقام الحواشي."""
-    sources = [
+    """يجلب «المختصر في تفسير القرآن الكريم» من مصدرين مع إعادة المحاولة قبل أي بديل."""
+    mokhtasar_sources = [
         (f"https://quranenc.com/api/v1/translation/aya/arabic_mokhtasar/{surah}/{ayah}", lambda d: d.get("result", {}).get("translation", "")),
         (f"https://api.quran.com/api/v4/tafsirs/171/by_ayah/{surah}:{ayah}", lambda d: d.get("tafsir", {}).get("text", "")),
-        (f"https://api.alquran.cloud/v1/ayah/{surah}:{ayah}/ar.muyassar", lambda d: d.get("data", {}).get("text", "")),
     ]
-    for url, extractor in sources:
-        try:
-            r = requests.get(url, timeout=12)
-            if r.status_code == 200:
-                raw_text = extractor(r.json()) or ""
-                clean = re.sub(r"<[^>]+>", "", raw_text)
-                clean = re.sub(r"\[\s*\d+\s*\]", "", clean)
-                clean = re.sub(r"⦗\s*\d+\s*⦘", "", clean)
-                clean = re.sub(r"\s+", " ", clean).strip()
-                if clean:
-                    return clean
-        except Exception:
-            continue
+    for url, extractor in mokhtasar_sources:
+        for attempt in range(2):
+            try:
+                r = requests.get(url, timeout=12)
+                if r.status_code == 200:
+                    raw_text = extractor(r.json()) or ""
+                    clean = re.sub(r"<[^>]+>", "", raw_text)
+                    clean = re.sub(r"\[\s*\d+\s*\]", "", clean)
+                    clean = re.sub(r"⦗\s*\d+\s*⦘", "", clean)
+                    clean = re.sub(r"\s+", " ", clean).strip()
+                    if clean:
+                        return clean
+            except Exception:
+                if attempt == 0:
+                    time.sleep(0.5)
+                continue
+
+    try:
+        r = requests.get(f"https://api.alquran.cloud/v1/ayah/{surah}:{ayah}/ar.muyassar", timeout=12)
+        if r.status_code == 200:
+            raw_text = r.json().get("data", {}).get("text", "") or ""
+            clean = re.sub(r"<[^>]+>", "", raw_text)
+            clean = re.sub(r"\[\s*\d+\s*\]", "", clean)
+            clean = re.sub(r"\s+", " ", clean).strip()
+            if clean:
+                return clean
+    except Exception:
+        pass
     return ""
 
 
-def split_tafsir_chunks(tafsir_text, max_lines=3, wrap_width=44):
-    """يقسّم التفسير الكامل إلى شرائح متوازنة (حتى 3 أسطر للشريحة) دون حذف حرف واحد."""
+def split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=46):
+    """يقسّم التفسير إلى شرائح خفيفة (بحد أقصى سطرين) لسهولة القراءة دون ازدحام."""
     clean = re.sub(r"\s+", " ", (tafsir_text or "")).strip()
     if not clean:
         return []
@@ -442,7 +552,7 @@ def split_tafsir_chunks(tafsir_text, max_lines=3, wrap_width=44):
 
 
 def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_header=""):
-    """يرسم لوحة الآية مع الحفاظ التام على التشكيل وإضافة ظل ناعم خلف الترويسة والتفسير."""
+    """يرسم لوحة الآية مع تظليل سينمائي ناعم خلف النصوص يضمن التباين مهما كانت إضاءة الخلفية."""
     src = Image.open(raw_png_path).convert("RGBA")
     _, _, _, a0 = src.getpixel((0, 0))
 
@@ -453,14 +563,14 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
         alpha = gray.point(lambda p: 0 if p >= 248 else min(255, int((255 - p) * 1.15)))
 
     canvas_w, canvas_h = 1080, 1920
-    safe_top = 295
-    safe_bottom = 1340
+    safe_top = 300
+    safe_bottom = 1330
     max_content_h = safe_bottom - safe_top
 
-    tafsir_lines = textwrap.wrap(tafsir_chunk, width=44) if tafsir_chunk else []
+    tafsir_lines = textwrap.wrap(tafsir_chunk, width=46) if tafsir_chunk else []
     tafsir_font_size = 34
     line_height = 50
-    tafsir_gap = 38 if tafsir_lines else 0
+    tafsir_gap = 40 if tafsir_lines else 0
     tafsir_block_h = (len(tafsir_lines) * line_height + tafsir_gap) if tafsir_lines else 0
 
     target_w = 960
@@ -494,6 +604,20 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
     start_y = safe_top + max(0, (max_content_h - total_block_h) // 2)
 
     canvas = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+
+    # هالة تظليل سينمائية ناعمة في منطقة المحتوى لمنع وهج الشمس أو الأضواء خلف النص
+    scrim_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    scrim_draw = ImageDraw.Draw(scrim_layer)
+    scrim_top = 185
+    scrim_bottom = min(1450, start_y + total_block_h + 95)
+    scrim_draw.rounded_rectangle(
+        [(36, scrim_top), (canvas_w - 36, scrim_bottom)],
+        radius=70,
+        fill=(0, 0, 0, 78)
+    )
+    scrim_blurred = scrim_layer.filter(ImageFilter.GaussianBlur(radius=45))
+    canvas = Image.alpha_composite(canvas, scrim_blurred)
+
     text_shadow_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     shadow_draw = ImageDraw.Draw(text_shadow_layer)
     tmp_draw = ImageDraw.Draw(canvas)
@@ -508,9 +632,9 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
         header_info = (hx, hy, h_font)
         shadow_draw.text(
             (hx, hy + 2), doc_header,
-            fill=(0, 0, 0, 235),
+            fill=(0, 0, 0, 240),
             stroke_width=4,
-            stroke_fill=(0, 0, 0, 235),
+            stroke_fill=(0, 0, 0, 240),
             **h_kwargs
         )
 
@@ -526,9 +650,9 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
             tafsir_positions.append((lx, curr_y, line))
             shadow_draw.text(
                 (lx, curr_y + 3), line,
-                fill=(0, 0, 0, 245),
+                fill=(0, 0, 0, 248),
                 stroke_width=5,
-                stroke_fill=(0, 0, 0, 245),
+                stroke_fill=(0, 0, 0, 248),
                 **kwargs
             )
             curr_y += line_height
@@ -542,9 +666,9 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
         h_kwargs = {"font": h_font, "direction": "rtl", "language": "ar"}
         draw.text(
             (hx, hy), doc_header,
-            fill=(242, 218, 160, 250),
+            fill=(242, 218, 160, 252),
             stroke_width=2,
-            stroke_fill=(0, 0, 0, 225),
+            stroke_fill=(0, 0, 0, 230),
             **h_kwargs
         )
 
@@ -569,7 +693,7 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
             (lx, ly), line,
             fill=(255, 255, 255, 255),
             stroke_width=2,
-            stroke_fill=(0, 0, 0, 235),
+            stroke_fill=(0, 0, 0, 240),
             **kwargs
         )
 
@@ -579,7 +703,7 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
 
 
 def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
-    if start_ayah <= 1:
+    if start_ayah < 1:
         return None
     os.makedirs(WORK_DIR, exist_ok=True)
     prof = RECITER_PROFILES[profile_key]
@@ -588,8 +712,6 @@ def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
     total_audio_dur = 0.0
 
     for ayah in range(start_ayah, end_ayah + 1):
-        if ayah <= 1:
-            return None
         key = f"{profile_key}:{surah}:{ayah}"
         if key in used_set:
             return None
@@ -602,24 +724,37 @@ def probe_exact_range(surah, start_ayah, end_ayah, profile_key, used_set):
                 return None
             with open(mp3_path, "wb") as f:
                 f.write(r.content)
-            dur = decode_to_standard_wav(mp3_path, wav_path)
+            dur = prepare_clean_ayah_wav(mp3_path, wav_path)
             raw_img = fetch_and_validate_mushaf_png(surah, ayah)
             if not raw_img:
                 return None
+            basmala_split = detect_basmala_split(surah, wav_path, dur, profile_key) if ayah == 1 else 0.0
+            basmala_img = fetch_and_validate_mushaf_png(1, 1) if basmala_split > 0 else None
+            if basmala_split > 0 and not basmala_img:
+                basmala_split = 0.0
         except Exception:
             return None
 
-        selected.append({"key": key, "ayah": ayah, "audio": wav_path, "raw_img": raw_img, "duration": dur})
+        selected.append({
+            "key": key,
+            "ayah": ayah,
+            "audio": wav_path,
+            "raw_img": raw_img,
+            "duration": dur,
+            "basmala_split": basmala_split,
+            "basmala_img": basmala_img
+        })
         total_audio_dur += dur
 
-    final_dur = total_audio_dur + prof["pad_sec"]
+    gaps_dur = max(0, len(selected) - 1) * INTER_AYAH_GAP
+    final_dur = total_audio_dur + gaps_dur + prof["pad_sec"]
     if selected and prof["min_sec"] <= final_dur <= prof["max_sec"]:
         return selected
     return None
 
 
 def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_set):
-    if start_ayah <= 1:
+    if start_ayah < 1:
         return None
     os.makedirs(WORK_DIR, exist_ok=True)
     prof = RECITER_PROFILES[profile_key]
@@ -628,8 +763,6 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_se
     total_audio_dur = 0.0
 
     for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 16) + 1):
-        if ayah <= 1:
-            break
         key = f"{profile_key}:{surah}:{ayah}"
         if key in used_set:
             break
@@ -643,20 +776,27 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_se
                 break
             with open(mp3_path, "wb") as f:
                 f.write(r.content)
-            dur = decode_to_standard_wav(mp3_path, wav_path)
+            dur = prepare_clean_ayah_wav(mp3_path, wav_path)
             raw_img = fetch_and_validate_mushaf_png(surah, ayah)
             if not raw_img:
                 break
+            basmala_split = detect_basmala_split(surah, wav_path, dur, profile_key) if ayah == 1 else 0.0
+            basmala_img = fetch_and_validate_mushaf_png(1, 1) if basmala_split > 0 else None
+            if basmala_split > 0 and not basmala_img:
+                basmala_split = 0.0
         except Exception:
             break
 
-        if total_audio_dur + dur + prof["pad_sec"] <= prof["max_sec"]:
+        next_gaps = len(candidates) * INTER_AYAH_GAP
+        if total_audio_dur + dur + next_gaps + prof["pad_sec"] <= prof["max_sec"]:
             candidates.append({
                 "key": key,
                 "ayah": ayah,
                 "audio": wav_path,
                 "raw_img": raw_img,
-                "duration": dur
+                "duration": dur,
+                "basmala_split": basmala_split,
+                "basmala_img": basmala_img
             })
             total_audio_dur += dur
         else:
@@ -666,7 +806,8 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_se
     best_score = -1.0
 
     for idx in range(len(candidates)):
-        cur_dur = sum(x["duration"] for x in candidates[:idx + 1]) + prof["pad_sec"]
+        gaps_dur = idx * INTER_AYAH_GAP
+        cur_dur = sum(x["duration"] for x in candidates[:idx + 1]) + gaps_dur + prof["pad_sec"]
         if prof["min_sec"] <= cur_dur <= prof["max_sec"]:
             if cur_dur <= prof["ideal_max_sec"]:
                 score = 100.0 + cur_dur
@@ -683,7 +824,7 @@ def probe_timed_ayahs(surah, start_ayah, max_ayah_in_surah, profile_key, used_se
 
 
 def attach_visuals(surah, surah_name, reciter_name, timed_items):
-    """يجهّز لوحات المصحف والتفسير المتزامن جملةً بجملة لكل آية مع التوثيق الرسمي."""
+    """يجهّز لوحات المصحف والتفسير (مع لوحة البسملة عند وجودها) متزامنة بدقة مع الصوت."""
     start_a = timed_items[0]["ayah"]
     end_a = timed_items[-1]["ayah"]
     ayah_label = f"الآية {start_a}" if start_a == end_a else f"الآيات ({start_a} - {end_a})"
@@ -691,24 +832,38 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items):
     doc_header = f"{clean_surah_name} | {ayah_label}  •  {reciter_name}"
 
     visual_segments = []
-    for item in timed_items:
+    num_items = len(timed_items)
+
+    for idx, item in enumerate(timed_items):
         ayah = item["ayah"]
-        ayah_dur = item["duration"]
         raw_img_path = item["raw_img"]
+        basmala_split = item.get("basmala_split", 0.0)
+        basmala_img = item.get("basmala_img")
+
+        # أضف فاصل التنفس (0.15s) إلى مدة عرض الآية الحالية حتى تتغير اللوحة لحظة بدء الآية التالية
+        gap_tail = INTER_AYAH_GAP if idx < num_items - 1 else 0.0
+        ayah_display_dur = max(0.5, item["duration"] - basmala_split) + gap_tail
+
+        if basmala_split > 0.0 and basmala_img:
+            ov_basmala = prepare_mushaf_overlay(
+                basmala_img, f"overlay_basmala_s{surah}.png",
+                tafsir_chunk="", doc_header=doc_header
+            )
+            visual_segments.append({"overlay": ov_basmala, "duration": basmala_split})
 
         tafsir_text = fetch_tafsir(surah, ayah)
-        chunks = split_tafsir_chunks(tafsir_text, max_lines=3, wrap_width=44)
+        chunks = split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=46)
 
         if not chunks:
             ov = prepare_mushaf_overlay(
                 raw_img_path, f"overlay_a{ayah}_c0.png",
                 tafsir_chunk="", doc_header=doc_header
             )
-            visual_segments.append({"overlay": ov, "duration": ayah_dur})
+            visual_segments.append({"overlay": ov, "duration": ayah_display_dur})
         else:
             weights = [max(8, len(c)) for c in chunks]
             total_w = sum(weights)
-            chunk_durs = [ayah_dur * (w / total_w) for w in weights]
+            chunk_durs = [ayah_display_dur * (w / total_w) for w in weights]
             for c_idx, (chunk_text, c_dur) in enumerate(zip(chunks, chunk_durs)):
                 ov = prepare_mushaf_overlay(
                     raw_img_path, f"overlay_a{ayah}_c{c_idx}.png",
@@ -876,9 +1031,11 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
 
     filter_parts = []
     for i in range(num_bg):
+        # حركة انزياح سينمائية هادئة جداً تمنح الخلفية حياة دون أي تشويش على القراءة
         filter_parts.append(
             f"[{i}:v]setpts={BG_SLOW_FACTOR:.2f}*PTS,fps=30,"
-            f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+            f"scale=1166:2074:force_original_aspect_ratio=increase,"
+            f"crop=1080:1920:'(iw-1080)/2+((iw-1080)/2)*sin(t*0.18)':'(ih-1920)/2+((ih-1920)/2)*cos(t*0.14)',"
             f"setsar=1,format=yuv420p[bg_raw_{i}]"
         )
 
@@ -894,7 +1051,7 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         cur_dur = offset + bg_clips[i]["slow_dur"]
 
     filter_parts.append(
-        f"[{cur_bg}]tpad=stop_mode=clone:stop_duration=6,eq=brightness=-0.27:saturation=1.08[bg]"
+        f"[{cur_bg}]tpad=stop_mode=clone:stop_duration=6,eq=brightness=-0.29:contrast=1.05:saturation=1.08[bg]"
     )
 
     last_v = "bg"
@@ -910,12 +1067,23 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     filter_parts.append(f"[{last_v}]fade=t=out:st={fade_start:.3f}:d=1.0[vout]")
 
     audio_start_idx = num_bg + num_segs
-    a_concat_inputs = "".join(f"[{audio_start_idx + i}:a]" for i in range(num_ayahs))
+    if num_ayahs == 1:
+        filter_parts.append(f"[{audio_start_idx}:a]acopy[raw_a]")
+    else:
+        concat_tokens = []
+        for i in range(num_ayahs):
+            concat_tokens.append(f"[{audio_start_idx + i}:a]")
+            if i < num_ayahs - 1:
+                filter_parts.append(f"anullsrc=r=44100:cl=stereo:d={INTER_AYAH_GAP:.2f}[gap_{i}]")
+                concat_tokens.append(f"[gap_{i}]")
+        total_audio_segments = 2 * num_ayahs - 1
+        filter_parts.append(
+            f"{''.join(concat_tokens)}concat=n={total_audio_segments}:v=0:a=1[raw_a]"
+        )
+
     filter_parts.append(
-        f"{a_concat_inputs}concat=n={num_ayahs}:v=0:a=1[raw_a]"
-    )
-    filter_parts.append(
-        f"[raw_a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.3f}:d=0.85[aout]"
+        f"[raw_a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,"
+        f"afade=t=in:st=0:d=0.16,apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.3f}:d=0.85[aout]"
     )
 
     cmd.extend([
@@ -997,7 +1165,7 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
     reciter_gems = [
         g for g in CURATED_GEMS
         if g[3] in reciter_profiles
-        and g[1] >= 2
+        and g[1] >= 1
         and f"{g[3]}:{g[0]}:{g[1]}" not in used_set
     ]
     random.shuffle(reciter_gems)
@@ -1025,7 +1193,7 @@ def select_and_build_clip(surahs_map, surahs_list, history, target_reciter, allo
     for s_info in all_surahs:
         surah_num = s_info["number"]
         max_ayahs = s_info["numberOfAyahs"]
-        candidate_starts = list(range(2, max_ayahs + 1))
+        candidate_starts = list(range(1, max_ayahs + 1))
         random.shuffle(candidate_starts)
 
         for start_ayah in candidate_starts[:4]:
