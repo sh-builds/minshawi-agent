@@ -747,7 +747,9 @@
     "minshawi_murattal:37:181",
     "minshawi_murattal:37:182",
     "dosari:64:17",
-    "dosari:64:18"
+    "dosari:64:18",
+    "husary_mujawwad:36:69",
+    "husary_mujawwad:36:70"
   ],
   "used_video_ids": [
     286272,
@@ -1044,6 +1046,7 @@
     140650,
     208314,
     91187,
-    135425
+    135425,
+    9151
   ]
 }
