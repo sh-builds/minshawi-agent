@@ -965,7 +965,8 @@
     50971,
     55990,
     181786,
-    228847
+    228847,
+    2995
   ],
   "profile_progress": {
     "minshawi_mujawwad": {
@@ -976,7 +977,7 @@
     },
     "minshawi_murattal": {
       "surah": 1,
-      "ayah": 1,
+      "ayah": 5,
       "cycle": 1,
       "completed_cycles": 0
     },
