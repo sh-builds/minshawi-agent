@@ -1,102 +1,67 @@
 [
   {
-    "id": "minshawi_mujawwad_cycle_0001_s001_a001_002",
-    "file_path": "daily_videos/minshawi_mujawwad/cycle_0001/minshawi_mujawwad_cycle_0001_s001_a001_002.mp4",
-    "reciter_id": "minshawi",
-    "reciter_name": "الشيخ محمد صديق المنشاوي",
-    "reciter_short": "المنشاوي",
-    "surah_name": "سورة الفاتحة",
-    "ayah_range": "1-2",
-    "style": "تلاوة مجودة خاشعة",
-    "duration": 27.6,
-    "caption": "تلاوة خاشعة بصوت الشيخ محمد صديق المنشاوي 🤍\n📖 سورة الفاتحة | الآيات (1 - 2)\nالمصدر الصوتي: EveryAyah.com\n\n#قرآن #المنشاوي #المنشاوي_مجود #تلاوات_خاشعة #القرآن_الكريم",
-    "status": "pending",
-    "profile_key": "minshawi_mujawwad",
-    "cycle": 1,
-    "next_position": {
-      "surah": 1,
-      "ayah": 3,
-      "cycle": 1
-    }
-  },
-  {
-    "id": "minshawi_murattal_cycle_0001_s001_a001_004",
-    "file_path": "daily_videos/minshawi_murattal/cycle_0001/minshawi_murattal_cycle_0001_s001_a001_004.mp4",
-    "reciter_id": "minshawi",
-    "reciter_name": "الشيخ محمد صديق المنشاوي",
-    "reciter_short": "المنشاوي",
-    "surah_name": "سورة الفاتحة",
-    "ayah_range": "1-4",
-    "style": "تلاوة مرتلة خاشعة",
-    "duration": 20.1,
-    "caption": "تلاوة خاشعة بصوت الشيخ محمد صديق المنشاوي 🤍\n📖 سورة الفاتحة | الآيات (1 - 4)\nالمصدر الصوتي: EveryAyah.com\n\n#قرآن #المنشاوي #تلاوات_خاشعة #راحة_نفسية #القرآن_الكريم",
-    "status": "pending",
-    "profile_key": "minshawi_murattal",
-    "cycle": 1,
-    "next_position": {
-      "surah": 1,
-      "ayah": 5,
-      "cycle": 1
-    }
-  },
-  {
-    "id": "abdulbasit_mujawwad_cycle_0001_s001_a001_002",
-    "file_path": "daily_videos/abdulbasit_mujawwad/cycle_0001/abdulbasit_mujawwad_cycle_0001_s001_a001_002.mp4",
-    "reciter_id": "abdulbasit",
-    "reciter_name": "الشيخ عبد الباسط عبد الصمد",
-    "reciter_short": "عبد الباسط",
-    "surah_name": "سورة الفاتحة",
-    "ayah_range": "1-2",
-    "style": "تلاوة مجودة خاشعة",
-    "duration": 17.6,
-    "caption": "تلاوة خاشعة بصوت الشيخ عبد الباسط عبد الصمد 🤍\n📖 سورة الفاتحة | الآيات (1 - 2)\nالمصدر الصوتي: EveryAyah.com\n\n#قرآن #عبدالباسط_عبدالصمد #تلاوات_خاشعة #حنجرة_ذهبية #القرآن_الكريم",
-    "status": "pending",
-    "profile_key": "abdulbasit_mujawwad",
-    "cycle": 1,
-    "next_position": {
-      "surah": 1,
-      "ayah": 3,
-      "cycle": 1
-    }
-  },
-  {
-    "id": "abdulbasit_murattal_cycle_0001_s001_a001_004",
-    "file_path": "daily_videos/abdulbasit_murattal/cycle_0001/abdulbasit_murattal_cycle_0001_s001_a001_004.mp4",
-    "reciter_id": "abdulbasit",
-    "reciter_name": "الشيخ عبد الباسط عبد الصمد",
-    "reciter_short": "عبد الباسط",
-    "surah_name": "سورة الفاتحة",
-    "ayah_range": "1-4",
-    "style": "تلاوة مرتلة خاشعة",
-    "duration": 19.3,
-    "caption": "تلاوة خاشعة بصوت الشيخ عبد الباسط عبد الصمد 🤍\n📖 سورة الفاتحة | الآيات (1 - 4)\nالمصدر الصوتي: EveryAyah.com\n\n#قرآن #عبدالباسط_عبدالصمد #تلاوات_خاشعة #القرآن_الكريم #سكينة",
-    "status": "pending",
-    "profile_key": "abdulbasit_murattal",
-    "cycle": 1,
-    "next_position": {
-      "surah": 1,
-      "ayah": 5,
-      "cycle": 1
-    }
-  },
-  {
-    "id": "husary_mujawwad_cycle_0001_s001_a001_002",
-    "file_path": "daily_videos/husary_mujawwad/cycle_0001/husary_mujawwad_cycle_0001_s001_a001_002.mp4",
+    "id": "husary_mujawwad_s12_a70_70",
+    "file_path": "daily_videos/husary_mujawwad_s12_a70_70.mp4",
     "reciter_id": "husary",
     "reciter_name": "الشيخ محمود خليل الحصري",
     "reciter_short": "الحصري",
-    "surah_name": "سورة الفاتحة",
-    "ayah_range": "1-2",
+    "surah_name": "سورة يوسف",
+    "ayah_range": "70-70",
     "style": "تلاوة مجودة خاشعة",
-    "duration": 22.1,
-    "caption": "تلاوة خاشعة بصوت الشيخ محمود خليل الحصري 🤍\n📖 سورة الفاتحة | الآيات (1 - 2)\nالمصدر الصوتي: EveryAyah.com\n\n#قرآن #الحصري #محمود_خليل_الحصري #تلاوات_خاشعة #القرآن_الكريم",
-    "status": "pending",
-    "profile_key": "husary_mujawwad",
-    "cycle": 1,
-    "next_position": {
-      "surah": 1,
-      "ayah": 3,
-      "cycle": 1
-    }
+    "duration": 52.4,
+    "caption": "تلاوة خاشعة بصوت الشيخ محمود خليل الحصري 🤍\n📖 سورة يوسف | الآيات (70 - 70)\n\n#قرآن #الحصري #محمود_خليل_الحصري #تلاوات_خاشعة #القرآن_الكريم",
+    "status": "pending"
+  },
+  {
+    "id": "abdulbasit_murattal_s38_a27_29",
+    "file_path": "daily_videos/abdulbasit_murattal_s38_a27_29.mp4",
+    "reciter_id": "abdulbasit",
+    "reciter_name": "الشيخ عبد الباسط عبد الصمد",
+    "reciter_short": "عبد الباسط",
+    "surah_name": "سورة ص",
+    "ayah_range": "27-29",
+    "style": "تلاوة مرتلة خاشعة",
+    "duration": 46.3,
+    "caption": "تلاوة خاشعة بصوت الشيخ عبد الباسط عبد الصمد 🤍\n📖 سورة ص | الآيات (27 - 29)\n\n#قرآن #عبدالباسط_عبدالصمد #تلاوات_خاشعة #القرآن_الكريم #سكينة",
+    "status": "pending"
+  },
+  {
+    "id": "qatami_s2_a169_171",
+    "file_path": "daily_videos/qatami_s2_a169_171.mp4",
+    "reciter_id": "qatami",
+    "reciter_name": "الشيخ ناصر القطامي",
+    "reciter_short": "القطامي",
+    "surah_name": "سورة البقرة",
+    "ayah_range": "169-171",
+    "style": "تلاوة مرتلة خاشعة",
+    "duration": 57.7,
+    "caption": "تلاوة خاشعة بصوت الشيخ ناصر القطامي 🤍\n📖 سورة البقرة | الآيات (169 - 171)\n\n#قرآن #ناصر_القطامي #الشيخ_ناصر_القطامي #تلاوات_خاشعة #القرآن_الكريم",
+    "status": "pending"
+  },
+  {
+    "id": "minshawi_mujawwad_s12_a85_86",
+    "file_path": "daily_videos/minshawi_mujawwad_s12_a85_86.mp4",
+    "reciter_id": "minshawi",
+    "reciter_name": "الشيخ محمد صديق المنشاوي",
+    "reciter_short": "المنشاوي",
+    "surah_name": "سورة يوسف",
+    "ayah_range": "85-86",
+    "style": "تلاوة مجودة خاشعة",
+    "duration": 54.9,
+    "caption": "تلاوة خاشعة بصوت الشيخ محمد صديق المنشاوي 🤍\n📖 سورة يوسف | الآيات (85 - 86)\n\n#قرآن #المنشاوي #المنشاوي_مجود #تلاوات_خاشعة #القرآن_الكريم",
+    "status": "pending"
+  },
+  {
+    "id": "dosari_s55_a21_26",
+    "file_path": "daily_videos/dosari_s55_a21_26.mp4",
+    "reciter_id": "dosari",
+    "reciter_name": "الشيخ ياسر الدوسري",
+    "reciter_short": "الدوسري",
+    "surah_name": "سورة الرحمن",
+    "ayah_range": "21-26",
+    "style": "تلاوة مرتلة خاشعة",
+    "duration": 38.7,
+    "caption": "تلاوة خاشعة بصوت الشيخ ياسر الدوسري 🤍\n📖 سورة الرحمن | الآيات (21 - 26)\n\n#قرآن #ياسر_الدوسري #الشيخ_ياسر_الدوسري #تلاوات_خاشعة #القرآن_الكريم",
+    "status": "pending"
   }
 ]
