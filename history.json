@@ -745,7 +745,9 @@
     "minshawi_murattal:37:179",
     "minshawi_murattal:37:180",
     "minshawi_murattal:37:181",
-    "minshawi_murattal:37:182"
+    "minshawi_murattal:37:182",
+    "dosari:64:17",
+    "dosari:64:18"
   ],
   "used_video_ids": [
     286272,
@@ -1041,6 +1043,7 @@
     333358,
     140650,
     208314,
-    91187
+    91187,
+    135425
   ]
 }
