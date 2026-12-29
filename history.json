@@ -588,7 +588,11 @@
     "dosari:63:10",
     "dosari:63:11",
     "qatami:8:34",
-    "qatami:8:35"
+    "qatami:8:35",
+    "minshawi_mujawwad:26:161",
+    "minshawi_mujawwad:26:162",
+    "minshawi_mujawwad:26:163",
+    "minshawi_mujawwad:26:164"
   ],
   "used_video_ids": [
     286272,
@@ -794,6 +798,8 @@
     135877,
     207567,
     93703,
-    343279
+    343279,
+    175098,
+    225952
   ]
 }
