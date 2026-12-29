@@ -964,5 +964,56 @@
     98795,
     50971,
     55990
-  ]
+  ],
+  "profile_progress": {
+    "minshawi_mujawwad": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    },
+    "minshawi_murattal": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    },
+    "abdulbasit_mujawwad": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    },
+    "abdulbasit_murattal": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    },
+    "husary_mujawwad": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    },
+    "husary_murattal": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    },
+    "dosari": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    },
+    "qatami": {
+      "surah": 1,
+      "ayah": 1,
+      "cycle": 1,
+      "completed_cycles": 0
+    }
+  },
+  "scheduler_index": 5
 }
