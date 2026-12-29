@@ -25,7 +25,7 @@ BG_SLOW_FACTOR = 1.18     # تبطيء هادئ لحركة الطبيعة (حو�
 BG_XFADE_SEC = 2.0        # مدة التلاشي الناعم بين كل مشهد طبيعي والذي يليه
 INTER_AYAH_GAP = 0.0      # تواصل مباشر بين الآيات دون إضافة أي صمت مصطنع
 MAX_STORY_SEC = 58.0      # سقف صارم يناسب ستوري واحد كامل (أقل من 60 ثانية)
-MAX_MUSHAF_ASPECT = 0.72  # الحد الأقصى لنسبة ارتفاع صورة الآية إلى عرضها (لتجنب الآيات العملاقة)
+MAX_MUSHAF_ASPECT = 1.25  # يشمل الآيات المتوسطة والطويلة (مثل آية الكرسي) ويستبعد الآيات العملاقة جداً فقط
 
 WATERMARK_TEXT = ""
 WORK_DIR = "temp_build"
@@ -39,7 +39,7 @@ KNOWN_WRONG_AYAH_FILES = {
     ("minshawi_mujawwad", 26, 207),
 }
 
-# القيمة = ثانية نهاية البسملة داخل ملف الآية الأولى، و 0.0 = يبدأ بالآية مباشرة
+# موضع نهاية البسملة الموثّق يدوياً (وما عداها يُكشف صوتياً تلقائياً في أول أي سورة)
 BASMALA_SPLIT = {
     ("minshawi_mujawwad", 93): 0.0,
     ("minshawi_mujawwad", 94): 0.0,
@@ -218,6 +218,7 @@ EXCLUDED_BG_TAGS = {
 }
 
 BATCH_UPLOADERS = set()
+MISSING_PROFILE_SURAHS = set()
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
@@ -227,11 +228,30 @@ def strip_arabic_diacritics(text):
     return re.sub(r"[\u064B-\u065F\u0670\u06D6-\u06ED]", "", cleaned).strip()
 
 
-def detect_basmala_split(surah, profile_key):
-    """يرجع 0.0 إذا تأكد بدء الملف بالآية مباشرة، أو None لتجاوز الآية الأولى غير الموثقة."""
+def detect_basmala_split(surah, profile_key, wav_path=None, total_dur=0.0):
+    """يكشف موضع نهاية البسملة في أول أي سورة تلقائياً، أو يرجع 0.0 إذا بدأ الملف بالآية مباشرة."""
     if surah in (1, 9):
         return 0.0
-    return BASMALA_SPLIT.get((profile_key, surah))
+    if (profile_key, surah) in BASMALA_SPLIT:
+        return BASMALA_SPLIT[(profile_key, surah)]
+    if not wav_path or total_dur <= 4.0:
+        return 0.0
+
+    cmd = [
+        "ffmpeg", "-hide_banner", "-i", wav_path,
+        "-af", "silencedetect=noise=-38dB:d=0.28",
+        "-f", "null", "-"
+    ]
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", res.stderr or "")]
+    ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", res.stderr or "")]
+
+    for s_t, e_t in zip(starts, ends):
+        # البسملة تستغرق عادة بين 2.2 و 8.0 ثوانٍ يليها سكتة نفس واضحة قبل الآية الأولى
+        if 2.2 <= s_t <= 8.0 and (total_dur - e_t) >= 1.5:
+            return round((s_t + e_t) / 2.0, 3)
+
+    return 0.0
 
 
 def read_local_history():
@@ -391,7 +411,7 @@ def prepare_clean_ayah_wav(mp3_path, wav_path):
 
 
 def fetch_and_validate_mushaf_png(surah, ayah):
-    """يجلب صورة المصحف ويتحقق أن الآية ليست عملاقة (أقل من 4.5 أسطر) للحفاظ على وضوح الخط."""
+    """يجلب صورة المصحف ويتحقق أنها ضمن السقف البصري المناسب لشاشة الستوري."""
     raw_img_path = os.path.join(WORK_DIR, f"raw_{surah}_{ayah}.png")
     if not os.path.exists(raw_img_path):
         img_url = f"https://everyayah.com/data/images_png/{surah}_{ayah}.png"
@@ -514,14 +534,14 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
         alpha = gray.point(lambda p: 0 if p >= 248 else min(255, int((255 - p) * 1.15)))
 
     canvas_w, canvas_h = 1080, 1920
-    safe_top = 300
-    safe_bottom = 1330
+    safe_top = 285
+    safe_bottom = 1420
     max_content_h = safe_bottom - safe_top
 
     tafsir_lines = textwrap.wrap(tafsir_chunk, width=46) if tafsir_chunk else []
     tafsir_font_size = 34
     line_height = 50
-    tafsir_gap = 40 if tafsir_lines else 0
+    tafsir_gap = 38 if tafsir_lines else 0
     tafsir_block_h = (len(tafsir_lines) * line_height + tafsir_gap) if tafsir_lines else 0
 
     target_w = 960
@@ -559,7 +579,7 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
     scrim_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     scrim_draw = ImageDraw.Draw(scrim_layer)
     scrim_top = 185
-    scrim_bottom = min(1450, start_y + total_block_h + 95)
+    scrim_bottom = min(1510, start_y + total_block_h + 85)
     scrim_draw.rounded_rectangle(
         [(36, scrim_top), (canvas_w - 36, scrim_bottom)],
         radius=70,
@@ -653,27 +673,19 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
 
 
 def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_set):
-    """يجلب مقطعاً عشوائياً متصلاً من الآيات ضمن سقف 58 ثانية مع تجاوز أي آية غير مناسبة بسلاسة."""
+    """يجلب مقطعاً عشوائياً متصلاً من أي سورة ضمن سقف 58 ثانية، ويشمل السور القصيرة كاملة."""
+    if (profile_key, surah) in MISSING_PROFILE_SURAHS:
+        return None
+
     os.makedirs(WORK_DIR, exist_ok=True)
     prof = RECITER_PROFILES[profile_key]
     selected = []
     total_audio_dur = 0.0
 
-    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 14) + 1):
+    for ayah in range(start_ayah, min(max_ayah_in_surah, start_ayah + 25) + 1):
         key = f"{profile_key}:{surah}:{ayah}"
         if key in used_set or (profile_key, surah, ayah) in KNOWN_WRONG_AYAH_FILES:
             break
-
-        basmala_split = 0.0
-        basmala_img = None
-        if ayah == 1:
-            basmala_split = detect_basmala_split(surah, profile_key)
-            if basmala_split is None:
-                break
-            if basmala_split > 0.0:
-                basmala_img = fetch_and_validate_mushaf_png(1, 1)
-                if not basmala_img:
-                    break
 
         audio_url = f"{prof['url']}/{surah:03d}{ayah:03d}.mp3"
         stem = f"{profile_key}_{surah:03d}_{ayah:03d}"
@@ -681,13 +693,24 @@ def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_s
         wav_path = os.path.join(WORK_DIR, stem + ".wav")
         try:
             r = requests.get(audio_url, timeout=15)
+            if r.status_code == 404 and ayah == start_ayah:
+                MISSING_PROFILE_SURAHS.add((profile_key, surah))
+                return None
             if r.status_code != 200 or len(r.content) < 512:
                 break
             with open(mp3_path, "wb") as f:
                 f.write(r.content)
             dur = prepare_clean_ayah_wav(mp3_path, wav_path)
-            if basmala_split > 0.0 and (dur - basmala_split) < 0.8:
-                break
+
+            basmala_split = 0.0
+            basmala_img = None
+            if ayah == 1:
+                basmala_split = detect_basmala_split(surah, profile_key, wav_path=wav_path, total_dur=dur)
+                if basmala_split > 0.0:
+                    basmala_img = fetch_and_validate_mushaf_png(1, 1)
+                    if not basmala_img:
+                        basmala_split = 0.0
+
             raw_img = fetch_and_validate_mushaf_png(surah, ayah)
             if not raw_img:
                 break
@@ -718,8 +741,12 @@ def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_s
 
     if not selected:
         return None
+
     final_dur = total_audio_dur + prof["pad_sec"]
-    if prof["min_sec"] <= final_dur <= prof["max_sec"]:
+    is_complete_short_surah = (start_ayah == 1 and selected[-1]["ayah"] == max_ayah_in_surah)
+    min_allowed = 7.0 if is_complete_short_surah else prof["min_sec"]
+
+    if min_allowed <= final_dur <= prof["max_sec"]:
         return selected
     return None
 
@@ -1060,7 +1087,7 @@ def is_profile_online(profile_key):
 
 
 def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_reset=True):
-    """يختار آيات عشوائية متصلة من أي سورة لهذا القارئ دون تكرار."""
+    """يختار آيات عشوائية متصلة من أي سورة من الـ 114 سورة لهذا القارئ دون تكرار."""
     used_set = set(history["used_ayahs"])
     reciter_profiles = [
         k for k, v in RECITER_PROFILES.items()
@@ -1069,7 +1096,7 @@ def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_re
     if not reciter_profiles:
         raise RuntimeError(f"مصدر الصوت غير متاح حالياً للقارئ: {target_reciter}")
 
-    candidate_surahs = [s for s in surahs_list if s["numberOfAyahs"] >= 2]
+    candidate_surahs = list(surahs_list)
     random.shuffle(candidate_surahs)
     attempts = 0
 
@@ -1079,18 +1106,17 @@ def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_re
         random.shuffle(reciter_profiles)
 
         for profile_key in reciter_profiles:
-            min_start = 1 if detect_basmala_split(surah_num, profile_key) is not None else 2
-            if min_start > max_ayahs:
+            if (profile_key, surah_num) in MISSING_PROFILE_SURAHS:
                 continue
 
-            starts = list(range(min_start, max_ayahs + 1))
+            starts = list(range(1, max_ayahs + 1))
             random.shuffle(starts)
 
-            for start_ayah in starts[:4]:
+            for start_ayah in starts[:5]:
                 if f"{profile_key}:{surah_num}:{start_ayah}" in used_set:
                     continue
                 attempts += 1
-                if attempts > 35:
+                if attempts > 45:
                     break
 
                 if os.path.exists(WORK_DIR):
@@ -1104,9 +1130,9 @@ def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_re
                     visuals = attach_visuals(surah_num, surah_name, reciter_name, timed)
                     return render_video(surah_num, surah_name, timed, visuals, profile_key, history)
 
-            if attempts > 35:
+            if attempts > 45:
                 break
-        if attempts > 35:
+        if attempts > 45:
             break
 
     if allow_reset and history["used_ayahs"]:
@@ -1187,6 +1213,7 @@ def run_daily_batch():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     history = load_history()
     BATCH_UPLOADERS.clear()
+    MISSING_PROFILE_SURAHS.clear()
 
     slots = DAILY_SLOTS[:DAILY_LIMIT]
     batch_by_reciter = load_existing_batch_by_reciter()
