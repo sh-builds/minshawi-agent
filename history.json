@@ -700,7 +700,8 @@
     "minshawi_mujawwad:103:2",
     "minshawi_mujawwad:103:3",
     "dosari:9:51",
-    "dosari:9:52"
+    "dosari:9:52",
+    "husary_mujawwad:12:70"
   ],
   "used_video_ids": [
     286272,
@@ -971,57 +972,8 @@
     184840,
     74704,
     28690,
-    9825
-  ],
-  "profile_progress": {
-    "minshawi_mujawwad": {
-      "surah": 1,
-      "ayah": 3,
-      "cycle": 1,
-      "completed_cycles": 0
-    },
-    "minshawi_murattal": {
-      "surah": 1,
-      "ayah": 5,
-      "cycle": 1,
-      "completed_cycles": 0
-    },
-    "abdulbasit_mujawwad": {
-      "surah": 1,
-      "ayah": 3,
-      "cycle": 1,
-      "completed_cycles": 0
-    },
-    "abdulbasit_murattal": {
-      "surah": 1,
-      "ayah": 5,
-      "cycle": 1,
-      "completed_cycles": 0
-    },
-    "husary_mujawwad": {
-      "surah": 1,
-      "ayah": 3,
-      "cycle": 1,
-      "completed_cycles": 0
-    },
-    "husary_murattal": {
-      "surah": 1,
-      "ayah": 1,
-      "cycle": 1,
-      "completed_cycles": 0
-    },
-    "dosari": {
-      "surah": 1,
-      "ayah": 1,
-      "cycle": 1,
-      "completed_cycles": 0
-    },
-    "qatami": {
-      "surah": 1,
-      "ayah": 1,
-      "cycle": 1,
-      "completed_cycles": 0
-    }
-  },
-  "scheduler_index": 5
+    9825,
+    85485,
+    31342
+  ]
 }
