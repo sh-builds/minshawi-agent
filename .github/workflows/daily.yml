@@ -34,42 +34,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests Pillow
 
-      - name: Generate Daily Quran Videos
+      - name: Generate Videos and Build Site
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPO: ${{ github.repository }}
-        run: python daily_agent.py
-
-      - name: Build Site and Refresh Cache
-        run: |
-          python - << 'EOF'
-          import glob, os, re, time
-
-          for py_file in sorted(glob.glob("*.py")):
-              if py_file in ("daily_agent.py", "app.py", "server.py", "bot.py"):
-                  continue
-              with open(py_file, "r", encoding="utf-8", errors="ignore") as f:
-                  code = f.read()
-              if any(srv in code for srv in ("Flask", "FastAPI", "uvicorn", "app.run(", "serve_forever")):
-                  continue
-              if "pending_batch.json" in code or "index.html" in code:
-                  print(f"Running site builder: {py_file}")
-                  if os.system(f"python {py_file}") != 0:
-                      raise RuntimeError(f"Failed running {py_file}")
-
-          ts = str(int(time.time()))
-          for web_file in ("sw.js", "service-worker.js", "index.html"):
-              if os.path.exists(web_file):
-                  with open(web_file, "r", encoding="utf-8", errors="ignore") as f:
-                      content = f.read()
-                  new_content = re.sub(r"pending_batch\.json(\?v=\d+)?", f"pending_batch.json?v={ts}", content)
-                  new_content = re.sub(r"(CACHE_NAME\s*=\s*['\"][^'\"]+)(['\"])", rf"\g<1>-{ts}\2", new_content, count=1)
-                  if new_content != content:
-                      with open(web_file, "w", encoding="utf-8") as f:
-                          f.write(new_content)
-                      print(f"Updated cache version in {web_file}")
-          EOF
+        run: python build_site.py
 
       - name: Commit and Push Videos and Site
         run: |
