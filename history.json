@@ -664,7 +664,15 @@
     "qatami:94:5",
     "qatami:94:6",
     "qatami:94:7",
-    "qatami:94:8"
+    "qatami:94:8",
+    "minshawi_mujawwad:94:1",
+    "minshawi_mujawwad:94:2",
+    "minshawi_mujawwad:94:3",
+    "minshawi_mujawwad:94:4",
+    "minshawi_mujawwad:94:5",
+    "minshawi_mujawwad:94:6",
+    "minshawi_mujawwad:94:7",
+    "minshawi_mujawwad:94:8"
   ],
   "used_video_ids": [
     286272,
@@ -909,6 +917,9 @@
     218655,
     126125,
     125050,
-    83098
+    83098,
+    224810,
+    264398,
+    52810
   ]
 }
