@@ -21,16 +21,15 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_REPO = os.getenv("GITHUB_REPO", "")
 
 DAILY_LIMIT = 5
-BG_SLOW_FACTOR = 1.18       # تبطيء هادئ لحركة الطبيعة (حوالي 85% من السرعة الأصلية)
-BG_XFADE_SEC = 2.0          # مدة التلاشي الناعم بين كل مشهد طبيعي والذي يليه
-INTER_AYAH_GAP = 0.0        # الافتراضي لقراء الاستوديو (ويُستبدل بوقفة محراب للدوسري والقطامي)
+BG_SLOW_FACTOR = 1.18     # تبطيء هادئ لحركة الطبيعة (حوالي 85% من السرعة الأصلية)
+BG_XFADE_SEC = 2.0        # مدة التلاشي الناعم بين كل مشهد طبيعي والذي يليه
+INTER_AYAH_GAP = 0.0      # تواصل مباشر بين الآيات دون إضافة أي صمت مصطنع
 
-SHORT_CLIP_MIN_SEC = 15.0   # الحد الأدنى للمقاطع القصيرة الشاملة (سور قصيرة كاملة أو مقاطع مشهورة)
-TARGET_MIN_SEC = 40.0       # بداية البحث عن قفلة مريحة للمقتطفات العامة
-TARGET_MAX_SEC = 75.0       # السقف الطبيعي للمقطع (دقيقة و15 ثانية)
-HARD_MAX_SEC = 90.0         # سقف الحالة الخاصة عند البحث عن قفلة مريحة بعد 75 ثانية
-SHORT_SURAH_MAX_AYAHS = 15  # السور القصيرة تُؤخذ كاملة من أول آية لآخر آية أو تُترك
-MAX_MUSHAF_ASPECT = 1.25    # يشمل الآيات المتوسطة والطويلة (مثل آية الكرسي) ويستبعد العملاقة جداً
+TARGET_MIN_SEC = 40.0     # بداية البحث عن قفلة مريحة
+TARGET_MAX_SEC = 75.0     # السقف الطبيعي للمقطع (دقيقة و15 ثانية)
+HARD_MAX_SEC = 90.0       # سقف الحالة الخاصة عند البحث عن قفلة مريحة بعد 75 ثانية
+SHORT_SURAH_MAX_AYAHS = 15  # السور القصيرة تُؤخذ كاملة أو تُترك كاملة
+MAX_MUSHAF_ASPECT = 1.25  # يشمل الآيات المتوسطة والطويلة (مثل آية الكرسي) ويستبعد العملاقة جداً
 
 WATERMARK_TEXT = ""
 WORK_DIR = "temp_build"
@@ -109,14 +108,11 @@ BASMALA_SPLIT = {
 }
 
 RECITER_PROFILES = {
-    # --- قراء تسجيلات الاستوديو / المصحف الإذاعي المتقنة (is_live=False) ---
     "minshawi_mujawwad": {
         "reciter_id": "minshawi",
         "reciter_name": "الشيخ محمد صديق المنشاوي",
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps",
-        "is_live": False,
-        "inter_ayah_gap": 0.0,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
@@ -129,8 +125,6 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمد صديق المنشاوي",
         "short_name": "المنشاوي",
         "url": "https://everyayah.com/data/Minshawy_Murattal_128kbps",
-        "is_live": False,
-        "inter_ayah_gap": 0.0,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
@@ -143,8 +137,6 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ عبد الباسط عبد الصمد",
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps",
-        "is_live": False,
-        "inter_ayah_gap": 0.0,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
@@ -157,8 +149,6 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ عبد الباسط عبد الصمد",
         "short_name": "عبد الباسط",
         "url": "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps",
-        "is_live": False,
-        "inter_ayah_gap": 0.0,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
@@ -171,8 +161,6 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمود خليل الحصري",
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps_Mujawwad",
-        "is_live": False,
-        "inter_ayah_gap": 0.0,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
@@ -185,8 +173,6 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ محمود خليل الحصري",
         "short_name": "الحصري",
         "url": "https://everyayah.com/data/Husary_128kbps",
-        "is_live": False,
-        "inter_ayah_gap": 0.0,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
@@ -194,19 +180,15 @@ RECITER_PROFILES = {
         "echo": "aecho=0.88:0.92:40:0.13",
         "hashtags": ["#قرآن", "#الحصري", "#محمود_خليل_الحصري", "#تلاوة_هادئة", "#القرآن_الكريم"]
     },
-
-    # --- قراء التلاوات الحية من المحراب (is_live=True: تنظيف أطراف الآيات + وقفة نفس طبيعية) ---
     "dosari": {
         "reciter_id": "dosari",
         "reciter_name": "الشيخ ياسر الدوسري",
         "short_name": "الدوسري",
         "url": "https://everyayah.com/data/Yasser_Ad-Dussary_128kbps",
-        "is_live": True,
-        "inter_ayah_gap": 0.48,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
-        "pad_sec": 1.25,
+        "pad_sec": 1.2,
         "echo": "aecho=0.84:0.88:62:0.24",
         "hashtags": ["#قرآن", "#ياسر_الدوسري", "#الشيخ_ياسر_الدوسري", "#تلاوات_خاشعة", "#القرآن_الكريم"]
     },
@@ -215,8 +197,6 @@ RECITER_PROFILES = {
         "reciter_name": "الشيخ ناصر القطامي",
         "short_name": "القطامي",
         "url": "https://everyayah.com/data/Nasser_Alqatami_128kbps",
-        "is_live": True,
-        "inter_ayah_gap": 0.45,
         "min_sec": TARGET_MIN_SEC,
         "target_max_sec": TARGET_MAX_SEC,
         "max_sec": HARD_MAX_SEC,
@@ -328,7 +308,6 @@ def evaluate_ending_comfort(surah_num, ayah_num, max_ayah_in_surah, surah_meta, 
     next_meta = surah_meta.get(ayah_num + 1, {})
     raw_text = cur_meta.get("text", "")
 
-    # منع الوقف عند علامة ممنوع الوقف (لا = \u06D9)
     tail_chars = raw_text[-6:]
     if "\u06D9" in tail_chars:
         return False, -80, "forbidden_waqf_la"
@@ -549,8 +528,8 @@ def validate_rendered_video(file_path, expected_duration):
         raise RuntimeError("مدة الفيديو الناتج أقصر من المتوقع.")
 
 
-def prepare_clean_ayah_wav(mp3_path, wav_path, is_live=False):
-    """ينظّف ملف الآية؛ ولتسجيلات المحراب الحية (الدوسري والقطامي) يزيل الحرف الزائد وينعّم الأطراف."""
+def prepare_clean_ayah_wav(mp3_path, wav_path):
+    """يزيل الصمت الرقمي الميت (< -48dB) من أطراف الملف ويقيس مدة وقفة النفس الطبيعية."""
     raw_dur = get_media_duration(mp3_path)
     trim_filter = (
         "silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:detection=peak,"
@@ -574,51 +553,7 @@ def prepare_clean_ayah_wav(mp3_path, wav_path, is_live=False):
             wav_path
         ])
         dur = get_media_duration(wav_path)
-
     trailing_rest = max(0.0, raw_dur - dur)
-
-    # معالجة خاصة لتلاوات المحراب الحية (الدوسري والقطامي):
-    # 1) كشف وقص أي حرف أو شهيق متداخل من الآية التالية في آخر 1.15 ثانية
-    if is_live and dur > 1.8:
-        cmd = [
-            "ffmpeg", "-hide_banner", "-i", wav_path,
-            "-af", "silencedetect=noise=-36dB:d=0.14",
-            "-f", "null", "-"
-        ]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", res.stderr or "")]
-        ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", res.stderr or "")]
-
-        for s_t, e_t in reversed(list(zip(starts, ends))):
-            leaked_tail = dur - e_t
-            if (dur - s_t) <= 1.15 and 0.04 <= leaked_tail <= 0.75:
-                cut_at = round(s_t + 0.06, 3)
-                if cut_at >= 1.2:
-                    trimmed_wav = wav_path + ".liveclean.wav"
-                    run_ffmpeg([
-                        "ffmpeg", "-y", "-i", wav_path,
-                        "-t", f"{cut_at:.3f}",
-                        "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
-                        trimmed_wav
-                    ])
-                    os.replace(trimmed_wav, wav_path)
-                    dur = get_media_duration(wav_path)
-                    trailing_rest = max(trailing_rest, round(e_t - s_t, 3))
-                break
-
-        # 2) تلاشي صوتي ناعم (25ms دخول / 70ms خروج) لمنع أي نتشة عند وقفة المحراب
-        if dur > 0.6:
-            fade_out_st = max(0.0, dur - 0.07)
-            faded_wav = wav_path + ".faded.wav"
-            run_ffmpeg([
-                "ffmpeg", "-y", "-i", wav_path,
-                "-af", f"afade=t=in:st=0:d=0.025,afade=t=out:st={fade_out_st:.3f}:d=0.07",
-                "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
-                faded_wav
-            ])
-            os.replace(faded_wav, wav_path)
-            dur = get_media_duration(wav_path)
-
     return dur, trailing_rest
 
 
@@ -885,15 +820,13 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
 
 
 def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_set):
-    """يبحث عن مقطع ذي قفلة مريحة: 15-40ث للمقاطع الشاملة القصيرة، و40-75ث (حتى 90ث) للمقتطفات."""
+    """يبحث عن مقطع ذي قفلة مريحة ضمن 40–75 ثانية، ويمتد لحالة خاصة حتى 90 ثانية عند الحاجة."""
     if (profile_key, surah) in MISSING_PROFILE_SURAHS:
         return None
 
     is_short_surah = max_ayah_in_surah <= SHORT_SURAH_MAX_AYAHS
     if is_short_surah and start_ayah != 1:
         return None
-
-    famous_end = next((e for (s, st, e) in FAMOUS_PASSAGES if s == surah and st == start_ayah), None)
 
     try:
         surah_meta = get_surah_uthmani_meta(surah)
@@ -902,9 +835,6 @@ def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_s
 
     os.makedirs(WORK_DIR, exist_ok=True)
     prof = RECITER_PROFILES[profile_key]
-    is_live = prof.get("is_live", False)
-    gap = prof.get("inter_ayah_gap", INTER_AYAH_GAP)
-
     selected = []
     total_audio_dur = 0.0
     last_is_comfortable = False
@@ -927,7 +857,7 @@ def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_s
                 break
             with open(mp3_path, "wb") as f:
                 f.write(r.content)
-            dur, trailing_rest = prepare_clean_ayah_wav(mp3_path, wav_path, is_live=is_live)
+            dur, trailing_rest = prepare_clean_ayah_wav(mp3_path, wav_path)
 
             basmala_split = 0.0
             basmala_img = None
@@ -947,8 +877,7 @@ def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_s
         except Exception:
             break
 
-        added_gap = gap if selected else 0.0
-        candidate_video = total_audio_dur + added_gap + dur + prof["pad_sec"]
+        candidate_video = total_audio_dur + dur + prof["pad_sec"]
         if candidate_video > prof["max_sec"]:
             break
 
@@ -968,35 +897,26 @@ def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_s
             "sec_per_word": sec_per_word,
             "trailing_rest": trailing_rest,
         })
-        total_audio_dur += added_gap + dur
+        total_audio_dur += dur
 
-        # 1) سورة قصيرة: تُؤخذ كاملة من أول آية لآخر آية
         if is_short_surah:
             if ayah == max_ayah_in_surah:
                 last_is_comfortable = True
                 break
             continue
 
-        # 2) تقييم راحة القفلة عند هذه الآية
         is_comfortable, _, _ = evaluate_ending_comfort(
             surah, ayah, max_ayah_in_surah, surah_meta, selected, profile_key
         )
         last_is_comfortable = is_comfortable
 
-        # 3) مقطع مشهور شامل (مثل آية الكرسي أو مقطع قصير مكتمل المعنى: 15-40ث)
-        if famous_end and ayah == famous_end and candidate_video >= SHORT_CLIP_MIN_SEC and is_comfortable:
+        if ayah == max_ayah_in_surah and candidate_video >= 25.0:
             break
 
-        # 4) نهاية السورة
-        if ayah == max_ayah_in_surah and candidate_video >= 20.0:
-            break
-
-        # 5) النطاق الطبيعي (40 إلى 75 ثانية): نتوقف فوراً عند أول قفلة مريحة
         if prof["min_sec"] <= candidate_video <= prof["target_max_sec"]:
             if is_comfortable:
                 break
 
-        # 6) الحالة الخاصة (فوق 75 وحتى 90 ثانية): نزيد آية بآية حتى نمسك قفلة مريحة
         elif candidate_video > prof["target_max_sec"]:
             if is_comfortable:
                 break
@@ -1009,21 +929,19 @@ def probe_random_range(surah, start_ayah, max_ayah_in_surah, profile_key, used_s
         return None
 
     if is_short_surah:
-        if start_ayah == 1 and selected[-1]["ayah"] == max_ayah_in_surah and 12.0 <= final_dur <= prof["max_sec"]:
+        if start_ayah == 1 and selected[-1]["ayah"] == max_ayah_in_surah and 10.0 <= final_dur <= prof["max_sec"]:
             return selected
         return None
 
-    is_famous_complete = bool(famous_end and selected[-1]["ayah"] == famous_end and final_dur >= SHORT_CLIP_MIN_SEC)
-    min_allowed = SHORT_CLIP_MIN_SEC if (is_famous_complete or selected[-1]["ayah"] == max_ayah_in_surah) else prof["min_sec"]
-
+    min_allowed = 25.0 if selected[-1]["ayah"] == max_ayah_in_surah else prof["min_sec"]
     if final_dur >= min_allowed and last_is_comfortable:
         return selected
 
     return None
 
 
-def attach_visuals(surah, surah_name, reciter_name, timed_items, inter_ayah_gap=0.0):
-    """يجهّز لوحات المصحف والتفسير المتزامنة بدقة مع الصوت ووقفة المحراب بين الآيات."""
+def attach_visuals(surah, surah_name, reciter_name, timed_items):
+    """يجهّز لوحات المصحف والتفسير المتزامنة بدقة مع الصوت."""
     start_a = timed_items[0]["ayah"]
     end_a = timed_items[-1]["ayah"]
     ayah_label = f"الآية {start_a}" if start_a == end_a else f"الآيات ({start_a} - {end_a})"
@@ -1031,17 +949,12 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items, inter_ayah_gap=
     doc_header = f"{clean_surah_name} | {ayah_label}  •  {reciter_name}"
 
     visual_segments = []
-    num_items = len(timed_items)
-
-    for idx, item in enumerate(timed_items):
+    for item in timed_items:
         ayah = item["ayah"]
         raw_img_path = item["raw_img"]
         basmala_split = item.get("basmala_split", 0.0)
         basmala_img = item.get("basmala_img")
-
-        # تبقى لوحة الآية ظاهرة خلال وقفة المحراب قبل انتقال الصوت للآية التالية
-        gap_after = inter_ayah_gap if idx < num_items - 1 else 0.0
-        ayah_display_dur = max(0.5, item["duration"] - basmala_split) + gap_after
+        ayah_display_dur = max(0.5, item["duration"] - basmala_split)
 
         if basmala_split > 0.0 and basmala_img:
             ov_basmala = prepare_mushaf_overlay(
@@ -1060,8 +973,7 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items, inter_ayah_gap=
             )
             visual_segments.append({"overlay": ov, "duration": ayah_display_dur})
         else:
-            # منح الشريحة الأخيرة وزناً إضافياً طفيفاً لتبقى مقروءة بوضوح
-            weights = [max(10, len(c) + (8 if c_idx == len(chunks) - 1 else 0)) for c_idx, c in enumerate(chunks)]
+            weights = [max(8, len(c)) for c in chunks]
             total_w = sum(weights)
             chunk_durs = [ayah_display_dur * (w / total_w) for w in weights]
             for c_idx, (chunk_text, c_dur) in enumerate(zip(chunks, chunk_durs)):
@@ -1093,7 +1005,7 @@ def is_clean_nature_hit(hit, min_duration=10):
 
 
 def fetch_nature_backgrounds(history, target_duration, allow_reset=True):
-    """يسحب مشاهد طبيعة صافية من Pixabay مع تنويع اللقطات وتلاشي ناعم بينها."""
+    """يسحب مشاهد طبيعة صافية من Pixabay مع معالجة خطأ 400 وإخفاء مفتاح API من السجلات."""
     if not PIXABAY_API_KEY:
         raise RuntimeError("متغير PIXABAY_API_KEY غير مضبوط في إعدادات السيرفر.")
 
@@ -1206,7 +1118,6 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     start_ayah = timed_items[0]["ayah"]
     end_ayah = timed_items[-1]["ayah"]
     display_label = "تلاوة مجودة خاشعة" if "mujawwad" in profile_key else "تلاوة مرتلة خاشعة"
-    gap = prof.get("inter_ayah_gap", INTER_AYAH_GAP)
 
     timings = []
     t_cursor = 0.0
@@ -1215,8 +1126,7 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         t_cursor += seg["duration"]
 
     pad_s = prof["pad_sec"]
-    num_ayahs = len(timed_items)
-    audio_timeline_dur = sum(float(item["duration"]) for item in timed_items) + max(0, num_ayahs - 1) * gap
+    audio_timeline_dur = sum(float(item["duration"]) for item in timed_items)
     visual_timeline_dur = sum(float(seg["duration"]) for seg in visual_segments)
     if abs(audio_timeline_dur - visual_timeline_dur) > 0.08:
         raise RuntimeError("عدم تطابق توقيت الصوت والصورة.")
@@ -1231,6 +1141,7 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     bg_clips = fetch_nature_backgrounds(history, total_video_dur)
     num_bg = len(bg_clips)
     num_segs = len(visual_segments)
+    num_ayahs = len(timed_items)
 
     base_stem = f"{profile_key}_s{surah_num}_a{start_ayah}_{end_ayah}"
     output_filename = f"{base_stem}.mp4"
@@ -1291,16 +1202,6 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     audio_start_idx = num_bg + num_segs
     if num_ayahs == 1:
         filter_parts.append(f"[{audio_start_idx}:a]anull[raw_a]")
-    elif gap > 0.0:
-        seg_tokens = []
-        for i in range(num_ayahs):
-            in_idx = audio_start_idx + i
-            if i < num_ayahs - 1:
-                filter_parts.append(f"[{in_idx}:a]apad=pad_dur={gap:.3f}[a_seg_{i}]")
-            else:
-                filter_parts.append(f"[{in_idx}:a]anull[a_seg_{i}]")
-            seg_tokens.append(f"[a_seg_{i}]")
-        filter_parts.append(f"{''.join(seg_tokens)}concat=n={num_ayahs}:v=0:a=1[raw_a]")
     else:
         concat_tokens = [f"[{audio_start_idx + i}:a]" for i in range(num_ayahs)]
         filter_parts.append(f"{''.join(concat_tokens)}concat=n={num_ayahs}:v=0:a=1[raw_a]")
@@ -1326,7 +1227,6 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
     run_ffmpeg(cmd)
     validate_rendered_video(render_path, total_video_dur)
 
-    # استخراج نسخة الصوت المدموجة بصيغة MP3 بنفس الجودة الصوتية المتصلة
     run_ffmpeg([
         "ffmpeg", "-y", "-i", render_path,
         "-vn", "-c:a", "libmp3lame", "-b:a", "192k",
@@ -1389,7 +1289,7 @@ def is_profile_online(profile_key):
 
 
 def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_reset=True):
-    """يختار مقطعاً بمرونة بين المقاطع القصيرة الشاملة والمقتطفات المريحة القفلة."""
+    """يختار مقطعاً بمرونة بين المقاطع المشهورة وكامل المصحف بمدة 40–75ث (وحتى 90ث للقفلة المريحة)."""
     used_set = set(history["used_ayahs"])
     reciter_profiles = [
         k for k, v in RECITER_PROFILES.items()
@@ -1447,11 +1347,8 @@ def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_re
                 if timed:
                     timed[-1]["duration"] = trim_trailing_breath(timed[-1]["audio"])
                     surah_name = s_info["name"]
-                    prof = RECITER_PROFILES[profile_key]
-                    visuals = attach_visuals(
-                        surah_num, surah_name, prof["reciter_name"], timed,
-                        inter_ayah_gap=prof.get("inter_ayah_gap", INTER_AYAH_GAP)
-                    )
+                    reciter_name = RECITER_PROFILES[profile_key]["reciter_name"]
+                    visuals = attach_visuals(surah_num, surah_name, reciter_name, timed)
                     return render_video(surah_num, surah_name, timed, visuals, profile_key, history)
 
             if attempts > 55:
