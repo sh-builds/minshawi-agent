@@ -574,14 +574,22 @@ def fetch_and_validate_mushaf_png(surah, ayah):
     return raw_img_path
 
 
-def get_arabic_font(size):
+def get_arabic_font(size, bold=False):
     os.makedirs(WORK_DIR, exist_ok=True)
-    font_path = os.path.join(WORK_DIR, "arabic_font.ttf")
+    font_name = "arabic_font_bold.ttf" if bold else "arabic_font.ttf"
+    font_path = os.path.join(WORK_DIR, font_name)
     if not os.path.exists(font_path):
-        font_urls = [
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Medium.ttf",
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf",
-        ]
+        font_urls = (
+            [
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Bold.ttf",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Medium.ttf",
+            ]
+            if bold else
+            [
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Medium.ttf",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf",
+            ]
+        )
         for url in font_urls:
             try:
                 r = requests.get(url, timeout=15)
@@ -630,7 +638,7 @@ def fetch_tafsir(surah, ayah):
     return ""
 
 
-def split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=46):
+def split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=34):
     """يقسّم التفسير إلى شرائح خفيفة (بحد أقصى سطرين) لسهولة القراءة دون ازدحام."""
     clean = re.sub(r"\s+", " ", (tafsir_text or "")).strip()
     if not clean:
@@ -670,7 +678,7 @@ def split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=46):
 
 
 def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_header=""):
-    """يرسم لوحة الآية مع تظليل سينمائي ناعم خلف النصوص يضمن التباين مهما كانت إضاءة الخلفية."""
+    """يرسم لوحة الآية مع بطاقة تفسير واضحة بلون ذهبي دافئ وخط كبير مريح للعين."""
     src = Image.open(raw_png_path).convert("RGBA")
     _, _, _, a0 = src.getpixel((0, 0))
 
@@ -682,20 +690,24 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
 
     canvas_w, canvas_h = 1080, 1920
     safe_top = 285
-    safe_bottom = 1420
+    safe_bottom = 1440
     max_content_h = safe_bottom - safe_top
 
-    tafsir_lines = textwrap.wrap(tafsir_chunk, width=46) if tafsir_chunk else []
-    tafsir_font_size = 34
-    line_height = 50
-    tafsir_gap = 38 if tafsir_lines else 0
-    tafsir_block_h = (len(tafsir_lines) * line_height + tafsir_gap) if tafsir_lines else 0
+    wrap_w = 34
+    tafsir_lines = textwrap.wrap(tafsir_chunk, width=wrap_w) if tafsir_chunk else []
+    tafsir_font_size = 44
+    line_height = 64
+    tafsir_pad_x = 44
+    tafsir_pad_y = 22
+    tafsir_gap = 42 if tafsir_lines else 0
+    tafsir_box_h = (len(tafsir_lines) * line_height + tafsir_pad_y * 2) if tafsir_lines else 0
+    tafsir_block_h = (tafsir_box_h + tafsir_gap) if tafsir_lines else 0
 
     target_w = 960
     ratio = target_w / src.width
     target_h = int(src.height * ratio)
 
-    max_ayah_h = max(360, max_content_h - tafsir_block_h)
+    max_ayah_h = max(340, max_content_h - tafsir_block_h)
     if target_h > max_ayah_h:
         target_h = max_ayah_h
         target_w = int(src.width * (target_h / src.height))
@@ -722,22 +734,61 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
     start_y = safe_top + max(0, (max_content_h - total_block_h) // 2)
 
     canvas = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    tmp_draw = ImageDraw.Draw(canvas)
+
+    tafsir_positions = []
+    tafsir_box_rect = None
+    t_font = get_arabic_font(tafsir_font_size, bold=True) if tafsir_lines else None
+    if tafsir_lines:
+        curr_y = start_y + target_h + tafsir_gap + tafsir_pad_y
+        max_line_w = 0
+        visual_tops = []
+        visual_bottoms = []
+        for line in tafsir_lines:
+            kwargs = {"font": t_font, "direction": "rtl", "language": "ar"}
+            bbox = tmp_draw.textbbox((0, 0), line, **kwargs)
+            line_w = bbox[2] - bbox[0]
+            max_line_w = max(max_line_w, line_w)
+            lx = (canvas_w - line_w) // 2
+            tafsir_positions.append((lx, curr_y, line))
+            visual_tops.append(curr_y + bbox[1])
+            visual_bottoms.append(curr_y + bbox[3])
+            curr_y += line_height
+
+        box_w = min(canvas_w - 96, max(420, max_line_w + tafsir_pad_x * 2))
+        box_left = (canvas_w - box_w) // 2
+        box_right = box_left + box_w
+        actual_box_top = min(visual_tops) - tafsir_pad_y
+        actual_box_bottom = max(visual_bottoms) + tafsir_pad_y
+        tafsir_box_rect = [(box_left, actual_box_top), (box_right, actual_box_bottom)]
 
     scrim_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     scrim_draw = ImageDraw.Draw(scrim_layer)
     scrim_top = 185
-    scrim_bottom = min(1510, start_y + total_block_h + 85)
+    content_bottom = tafsir_box_rect[1][1] if tafsir_box_rect else (start_y + total_block_h)
+    scrim_bottom = min(1530, content_bottom + 75)
     scrim_draw.rounded_rectangle(
         [(36, scrim_top), (canvas_w - 36, scrim_bottom)],
         radius=70,
-        fill=(0, 0, 0, 78)
+        fill=(0, 0, 0, 74)
     )
     scrim_blurred = scrim_layer.filter(ImageFilter.GaussianBlur(radius=45))
     canvas = Image.alpha_composite(canvas, scrim_blurred)
 
+    if tafsir_box_rect:
+        pill_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+        pill_draw = ImageDraw.Draw(pill_layer)
+        pill_draw.rounded_rectangle(
+            tafsir_box_rect,
+            radius=32,
+            fill=(10, 14, 20, 168),
+            outline=(245, 208, 107, 55),
+            width=2
+        )
+        canvas = Image.alpha_composite(canvas, pill_layer)
+
     text_shadow_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     shadow_draw = ImageDraw.Draw(text_shadow_layer)
-    tmp_draw = ImageDraw.Draw(canvas)
 
     header_info = None
     if doc_header:
@@ -755,26 +806,17 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
             **h_kwargs
         )
 
-    tafsir_positions = []
-    t_font = get_arabic_font(tafsir_font_size) if tafsir_lines else None
-    if tafsir_lines:
-        curr_y = start_y + target_h + tafsir_gap
-        for line in tafsir_lines:
-            kwargs = {"font": t_font, "direction": "rtl", "language": "ar"}
-            bbox = tmp_draw.textbbox((0, 0), line, **kwargs)
-            line_w = bbox[2] - bbox[0]
-            lx = (canvas_w - line_w) // 2
-            tafsir_positions.append((lx, curr_y, line))
-            shadow_draw.text(
-                (lx, curr_y + 3), line,
-                fill=(0, 0, 0, 248),
-                stroke_width=5,
-                stroke_fill=(0, 0, 0, 248),
-                **kwargs
-            )
-            curr_y += line_height
+    for lx, ly, line in tafsir_positions:
+        kwargs = {"font": t_font, "direction": "rtl", "language": "ar"}
+        shadow_draw.text(
+            (lx, ly + 2), line,
+            fill=(0, 0, 0, 210),
+            stroke_width=2,
+            stroke_fill=(0, 0, 0, 210),
+            **kwargs
+        )
 
-    blurred_text_shadow = text_shadow_layer.filter(ImageFilter.GaussianBlur(radius=4.5))
+    blurred_text_shadow = text_shadow_layer.filter(ImageFilter.GaussianBlur(radius=3.5))
     canvas = Image.alpha_composite(canvas, blurred_text_shadow)
     draw = ImageDraw.Draw(canvas)
 
@@ -808,9 +850,9 @@ def prepare_mushaf_overlay(raw_png_path, overlay_name, tafsir_chunk="", doc_head
         kwargs = {"font": t_font, "direction": "rtl", "language": "ar"}
         draw.text(
             (lx, ly), line,
-            fill=(255, 255, 255, 255),
-            stroke_width=2,
-            stroke_fill=(0, 0, 0, 240),
+            fill=(245, 208, 107, 255),
+            stroke_width=1,
+            stroke_fill=(0, 0, 0, 175),
             **kwargs
         )
 
@@ -964,7 +1006,7 @@ def attach_visuals(surah, surah_name, reciter_name, timed_items):
             visual_segments.append({"overlay": ov_basmala, "duration": basmala_split})
 
         tafsir_text = item.get("tafsir_text") or fetch_tafsir(surah, ayah)
-        chunks = split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=46)
+        chunks = split_tafsir_chunks(tafsir_text, max_lines=2, wrap_width=34)
 
         if not chunks:
             ov = prepare_mushaf_overlay(
