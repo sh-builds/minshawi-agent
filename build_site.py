@@ -22,7 +22,17 @@ SHORT_NAMES = {
     "abdulbasit": "عبد الباسط",
     "husary": "الحصري",
     "dosari": "الدوسري",
-    "qatami": "القطامي"
+    "qatami": "القطامي",
+    "alafasy": "العفاسي",
+    "muaiqly": "المعيقلي",
+    "ghamdi": "الغامدي",
+    "shuraim": "الشريم",
+    "sudais": "السديس",
+    "ayyoub": "محمد أيوب",
+    "hudhaify": "الحذيفي",
+    "abbad": "فارس عباد",
+    "ajmi": "العجمي",
+    "basfar": "بصفر",
 }
 
 
@@ -276,7 +286,8 @@ def generate_html(batch_items):
         url = f"videos/{quote(name)}?v={version}"
         rid = item.get("reciter_id", "minshawi")
         reciter = item.get("reciter_name", "الشيخ محمد صديق المنشاوي")
-        reciters.setdefault(rid, [SHORT_NAMES.get(rid, reciter), 0])[1] += 1
+        short_label = item.get("reciter_short") or SHORT_NAMES.get(rid, reciter)
+        reciters.setdefault(rid, [short_label, 0])[1] += 1
 
         if item.get("poster"):
             video = f'src="{url}" poster="videos/{quote(item["poster"])}?v={version}" preload="none"'
