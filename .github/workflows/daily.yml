@@ -2,8 +2,8 @@ name: Daily Minshawi Site
 
 on:
   schedule:
-    # 09:00 UTC = الساعة 12:00 ظهراً بتوقيت الأردن (UTC+3)
-    - cron: '0 9 * * *'
+    # 04:17 UTC = الساعة 7:17 صباحاً بتوقيت الأردن (UTC+3) - وقت هادئ بلا زحمة سيرفرات
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
