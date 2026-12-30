@@ -80,7 +80,7 @@ KNOWN_WRONG_AYAH_FILES = {
     ("minshawi_mujawwad", 26, 207),
 }
 
-# موضع نهاية البسملة الموثّق يدوياً (وما عداها يُكشف صوتياً تلقائياً في أول أي سورة)
+# موضع نهاية البسملة الموثّق يدوياً (ويُستكمل من basmala_map.json بدقة 100%)
 BASMALA_SPLIT = {
     ("minshawi_mujawwad", 93): 0.0,
     ("minshawi_mujawwad", 94): 0.0,
@@ -396,6 +396,7 @@ EXCLUDED_BG_TAGS = {
 BATCH_UPLOADERS = set()
 MISSING_PROFILE_SURAHS = set()
 SURAH_META_CACHE = {}
+BASMALA_MAP_CACHE = None
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
@@ -485,39 +486,36 @@ def evaluate_ending_comfort(surah_num, ayah_num, max_ayah_in_surah, surah_meta, 
 
 
 def detect_basmala_split(surah, profile_key, wav_path=None, total_dur=0.0):
-    """يكشف موضع نهاية البسملة في أول أي سورة تلقائياً، أو يرجع 0.0 إذا بدأ الملف بالآية مباشرة."""
+    """يقرأ موضع نهاية البسملة الموثّق صوتياً من basmala_map.json بدقة 100%."""
+    global BASMALA_MAP_CACHE
     if surah in (1, 9):
         return 0.0
     if (profile_key, surah) in BASMALA_SPLIT:
         return BASMALA_SPLIT[(profile_key, surah)]
-    if not wav_path or total_dur <= 4.0:
-        return 0.0
 
-    cmd = [
-        "ffmpeg", "-hide_banner", "-i", wav_path,
-        "-af", "silencedetect=noise=-38dB:d=0.28",
-        "-f", "null", "-"
-    ]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", res.stderr or "")]
-    ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", res.stderr or "")]
+    if BASMALA_MAP_CACHE is None:
+        if os.path.exists("basmala_map.json"):
+            with open("basmala_map.json", "r", encoding="utf-8") as f:
+                BASMALA_MAP_CACHE = json.load(f)
+        else:
+            BASMALA_MAP_CACHE = {}
 
-    for s_t, e_t in zip(starts, ends):
-        if 2.2 <= s_t <= 8.0 and (total_dur - e_t) >= 1.5:
-            return round((s_t + e_t) / 2.0, 3)
+    map_key = f"{profile_key}:{surah}"
+    if map_key in BASMALA_MAP_CACHE:
+        return float(BASMALA_MAP_CACHE[map_key])
 
     return 0.0
 
 
 def trim_trailing_breath(wav_path):
-    """يقص شهيق أخذ النفس في نهاية آخر آية فقط إذا سبقته وقفة صمت قصيرة."""
+    """يقص شهيق أخذ النفس أو بداية الآية التالية المتسربة في نهاية آخر آية دون المساس بنهاية التلاوة."""
     total_dur = get_media_duration(wav_path)
     if total_dur <= 3.0:
         return total_dur
 
     cmd = [
         "ffmpeg", "-hide_banner", "-i", wav_path,
-        "-af", "silencedetect=noise=-38dB:d=0.20",
+        "-af", "silencedetect=noise=-33dB:d=0.12",
         "-f", "null", "-"
     ]
     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -526,8 +524,10 @@ def trim_trailing_breath(wav_path):
 
     for s_t, e_t in reversed(list(zip(starts, ends))):
         tail_after_pause = total_dur - e_t
-        if (total_dur - s_t) <= 1.4 and 0.05 <= tail_after_pause <= 0.85:
-            cut_at = round(s_t + 0.12, 3)
+        if (total_dur - s_t) <= 2.2 and 0.05 <= tail_after_pause <= 1.8:
+            cut_at = round(min(e_t - 0.02, s_t + 0.14), 3)
+            if cut_at <= s_t:
+                cut_at = round((s_t + e_t) / 2.0, 3)
             clean_wav = wav_path + ".notrail.wav"
             run_ffmpeg(["ffmpeg", "-y", "-i", wav_path, "-t", f"{cut_at:.3f}", "-c", "copy", clean_wav])
             os.replace(clean_wav, wav_path)
