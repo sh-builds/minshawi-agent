@@ -56,6 +56,16 @@ RECITER_SIGNATURE_SURAHS = {
     "husary": {2, 3, 67, 18, 73, 55, 99, 103},
     "dosari": {23, 25, 70, 69, 75, 40, 14, 36, 89},
     "qatami": {20, 21, 24, 19, 39, 67, 70, 78},
+    "alafasy": {18, 19, 36, 55, 56, 67, 78, 87, 93, 112},
+    "muaiqly": {2, 3, 18, 24, 36, 55, 67, 75, 89, 97},
+    "ghamdi": {18, 32, 36, 44, 55, 56, 67, 71, 78, 93},
+    "shuraim": {3, 9, 17, 25, 39, 50, 59, 67, 81, 88},
+    "sudais": {2, 12, 14, 18, 23, 39, 55, 67, 87, 103},
+    "ayyoub": {3, 12, 19, 20, 36, 55, 67, 73, 89, 93},
+    "hudhaify": {2, 6, 16, 18, 36, 48, 55, 67, 78, 99},
+    "abbad": {13, 18, 25, 36, 50, 55, 56, 67, 75, 89},
+    "ajmi": {18, 19, 25, 36, 55, 67, 69, 75, 85, 89},
+    "basfar": {2, 18, 31, 36, 55, 67, 73, 87, 93, 112},
 }
 
 # كلمات وصل في بداية الآية التالية تمنع الوقف قبلها إلا عند نهاية ركوع أو وقف لازم
@@ -203,11 +213,138 @@ RECITER_PROFILES = {
         "pad_sec": 1.2,
         "echo": "aecho=0.85:0.90:58:0.22",
         "hashtags": ["#قرآن", "#ناصر_القطامي", "#الشيخ_ناصر_القطامي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
-    }
+    },
+    # الموجة الثانية (قراء بختمات كاملة للمصحف)
+    "alafasy": {
+        "reciter_id": "alafasy",
+        "reciter_name": "الشيخ مشاري بن راشد العفاسي",
+        "short_name": "العفاسي",
+        "url": "https://everyayah.com/data/Alafasy_128kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.86:0.90:52:0.18",
+        "hashtags": ["#قرآن", "#مشاري_العفاسي", "#العفاسي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "muaiqly": {
+        "reciter_id": "muaiqly",
+        "reciter_name": "الشيخ ماهر المعيقلي",
+        "short_name": "المعيقلي",
+        "url": "https://everyayah.com/data/MaherAlMuaiqly128kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.85:0.90:55:0.20",
+        "hashtags": ["#قرآن", "#ماهر_المعيقلي", "#المعيقلي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "ghamdi": {
+        "reciter_id": "ghamdi",
+        "reciter_name": "الشيخ سعد الغامدي",
+        "short_name": "الغامدي",
+        "url": "https://everyayah.com/data/Ghamadi_40kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.87:0.91:48:0.16",
+        "hashtags": ["#قرآن", "#سعد_الغامدي", "#الغامدي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "shuraim": {
+        "reciter_id": "shuraim",
+        "reciter_name": "الشيخ سعود الشريم",
+        "short_name": "الشريم",
+        "url": "https://everyayah.com/data/Saood_ash-Shuraym_128kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.86:0.90:52:0.18",
+        "hashtags": ["#قرآن", "#سعود_الشريم", "#الشريم", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "sudais": {
+        "reciter_id": "sudais",
+        "reciter_name": "الشيخ عبد الرحمن السديس",
+        "short_name": "السديس",
+        "url": "https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.86:0.90:52:0.18",
+        "hashtags": ["#قرآن", "#عبدالرحمن_السديس", "#السديس", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    # الموجة الثالثة (قراء بختمات كاملة للمصحف)
+    "ayyoub": {
+        "reciter_id": "ayyoub",
+        "reciter_name": "الشيخ محمد أيوب",
+        "short_name": "محمد أيوب",
+        "url": "https://everyayah.com/data/Muhammad_Ayyoub_128kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.87:0.91:48:0.16",
+        "hashtags": ["#قرآن", "#محمد_أيوب", "#الشيخ_محمد_أيوب", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "hudhaify": {
+        "reciter_id": "hudhaify",
+        "reciter_name": "الشيخ علي الحذيفي",
+        "short_name": "الحذيفي",
+        "url": "https://everyayah.com/data/Hudhaify_128kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.88:0.92:44:0.14",
+        "hashtags": ["#قرآن", "#علي_الحذيفي", "#الحذيفي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "abbad": {
+        "reciter_id": "abbad",
+        "reciter_name": "الشيخ فارس عباد",
+        "short_name": "فارس عباد",
+        "url": "https://everyayah.com/data/Fares_Abbad_64kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.86:0.90:52:0.18",
+        "hashtags": ["#قرآن", "#فارس_عباد", "#الشيخ_فارس_عباد", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "ajmi": {
+        "reciter_id": "ajmi",
+        "reciter_name": "الشيخ أحمد بن علي العجمي",
+        "short_name": "العجمي",
+        "url": "https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.85:0.90:55:0.20",
+        "hashtags": ["#قرآن", "#أحمد_العجمي", "#العجمي", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
+    "basfar": {
+        "reciter_id": "basfar",
+        "reciter_name": "الشيخ عبد الله بصفر",
+        "short_name": "بصفر",
+        "url": "https://everyayah.com/data/Abdullah_Basfar_192kbps",
+        "min_sec": TARGET_MIN_SEC,
+        "target_max_sec": TARGET_MAX_SEC,
+        "max_sec": HARD_MAX_SEC,
+        "pad_sec": 1.1,
+        "echo": "aecho=0.87:0.91:48:0.16",
+        "hashtags": ["#قرآن", "#عبدالله_بصفر", "#بصفر", "#تلاوات_خاشعة", "#القرآن_الكريم"]
+    },
 }
 
-# القراء الخمسة اليوميون
-DAILY_SLOTS = ["husary", "abdulbasit", "qatami", "minshawi", "dosari"]
+# موجات القراء الخمسة اليوميين (تنتقل تلقائياً للموجة التالية بعد ختم المصحف)
+RECITER_WAVES = [
+    ["husary", "abdulbasit", "qatami", "minshawi", "dosari"],
+    ["alafasy", "muaiqly", "ghamdi", "shuraim", "sudais"],
+    ["ayyoub", "hudhaify", "abbad", "ajmi", "basfar"],
+]
+DAILY_SLOTS = RECITER_WAVES[0]
 
 BG_QUERIES = [
     "aerial clouds timelapse",
@@ -401,18 +538,20 @@ def trim_trailing_breath(wav_path):
 
 def read_local_history():
     if not os.path.exists(HISTORY_FILE):
-        return {"used_ayahs": [], "used_video_ids": []}
+        return {"used_ayahs": [], "used_video_ids": [], "wave": 1, "wave_done": []}
     try:
         with open(HISTORY_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
         if not isinstance(data, dict):
-            return {"used_ayahs": [], "used_video_ids": []}
+            return {"used_ayahs": [], "used_video_ids": [], "wave": 1, "wave_done": []}
         return {
             "used_ayahs": data.get("used_ayahs", []) if isinstance(data.get("used_ayahs"), list) else [],
             "used_video_ids": data.get("used_video_ids", []) if isinstance(data.get("used_video_ids"), list) else [],
+            "wave": data.get("wave", 1) if isinstance(data.get("wave"), int) and data.get("wave") >= 1 else 1,
+            "wave_done": data.get("wave_done", []) if isinstance(data.get("wave_done"), list) else [],
         }
     except Exception:
-        return {"used_ayahs": [], "used_video_ids": []}
+        return {"used_ayahs": [], "used_video_ids": [], "wave": 1, "wave_done": []}
 
 
 def load_history():
@@ -427,6 +566,8 @@ def load_history():
                 data = {
                     "used_ayahs": raw.get("used_ayahs", []) if isinstance(raw.get("used_ayahs"), list) else [],
                     "used_video_ids": raw.get("used_video_ids", []) if isinstance(raw.get("used_video_ids"), list) else [],
+                    "wave": raw.get("wave", 1) if isinstance(raw.get("wave"), int) and raw.get("wave") >= 1 else 1,
+                    "wave_done": raw.get("wave_done", []) if isinstance(raw.get("wave_done"), list) else [],
                 }
                 tmp_dl = HISTORY_FILE + ".download.tmp"
                 with open(tmp_dl, "w", encoding="utf-8") as f:
@@ -447,6 +588,8 @@ def save_history(history):
     clean_history = {
         "used_ayahs": history.get("used_ayahs", []),
         "used_video_ids": history.get("used_video_ids", []),
+        "wave": history.get("wave", 1),
+        "wave_done": history.get("wave_done", []),
     }
     temp_path = HISTORY_FILE + ".tmp"
     with open(temp_path, "w", encoding="utf-8") as f:
@@ -1401,9 +1544,17 @@ def build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_re
         if attempts > 55:
             break
 
-    if allow_reset and history["used_ayahs"]:
-        print("🔄 جاري تجديد سجل الآيات تلقائياً...")
-        history["used_ayahs"] = []
+    if allow_reset:
+        print(f"🔄 اكتملت دورة آيات القارئ ({target_reciter})؛ جاري تسجيل الإتمام وتجديد السجل...")
+        wave_done = history.setdefault("wave_done", [])
+        if target_reciter not in wave_done:
+            wave_done.append(target_reciter)
+        reciter_prefixes = tuple(
+            f"{k}:" for k, v in RECITER_PROFILES.items() if v["reciter_id"] == target_reciter
+        )
+        history["used_ayahs"] = [
+            x for x in history["used_ayahs"] if not x.startswith(reciter_prefixes)
+        ]
         save_history(history)
         return build_random_clip_for_reciter(surahs_list, history, target_reciter, allow_reset=False)
 
@@ -1482,12 +1633,14 @@ def run_daily_batch():
     MISSING_PROFILE_SURAHS.clear()
     SURAH_META_CACHE.clear()
 
-    slots = DAILY_SLOTS[:DAILY_LIMIT]
+    current_wave = history.get("wave", 1)
+    wave_slots = RECITER_WAVES[(current_wave - 1) % len(RECITER_WAVES)]
+    slots = wave_slots[:DAILY_LIMIT]
     batch_by_reciter = load_existing_batch_by_reciter()
     succeeded_count = 0
 
     for idx, reciter_id in enumerate(slots, start=1):
-        print(f"⏳ [{idx}/{DAILY_LIMIT}] جاري اختيار وتجهيز تلاوة مريحة القفلة للقارئ: {reciter_id}...")
+        print(f"⏳ [الموجة {current_wave} | {idx}/{DAILY_LIMIT}] جاري اختيار وتجهيز تلاوة مريحة القفلة للقارئ: {reciter_id}...")
         try:
             clip_info = build_random_clip_for_reciter(surahs_list, history, reciter_id)
             batch_by_reciter[reciter_id] = clip_info
@@ -1511,6 +1664,14 @@ def run_daily_batch():
         if x.get("audio_path"):
             keep_files.append(x["audio_path"])
     cleanup_old_videos(keep_files)
+
+    wave_done = history.get("wave_done", [])
+    if all(r in wave_done for r in slots):
+        next_wave = current_wave + 1
+        history["wave"] = next_wave
+        history["wave_done"] = []
+        save_history(history)
+        print(f"🌟 أتمّ جميع قراء الموجة {current_wave} ختماتهم؛ سيتم الانتقال تلقائياً إلى الموجة {next_wave} غداً!")
 
     if os.path.exists(WORK_DIR):
         shutil.rmtree(WORK_DIR)
