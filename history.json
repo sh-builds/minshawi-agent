@@ -1043,7 +1043,12 @@
     "minshawi_murattal:99:5",
     "minshawi_murattal:99:6",
     "minshawi_murattal:99:7",
-    "minshawi_murattal:99:8"
+    "minshawi_murattal:99:8",
+    "dosari:97:1",
+    "dosari:97:2",
+    "dosari:97:3",
+    "dosari:97:4",
+    "dosari:97:5"
   ],
   "used_video_ids": [
     286272,
@@ -1491,7 +1496,10 @@
     123091,
     72763,
     237553,
-    105427
+    105427,
+    46307,
+    92769,
+    89558
   ],
   "wave": 1,
   "wave_done": []
