@@ -958,7 +958,13 @@
     "dosari:93:8",
     "dosari:93:9",
     "dosari:93:10",
-    "dosari:93:11"
+    "dosari:93:11",
+    "husary_mujawwad:87:14",
+    "husary_mujawwad:87:15",
+    "husary_mujawwad:87:16",
+    "husary_mujawwad:87:17",
+    "husary_mujawwad:87:18",
+    "husary_mujawwad:87:19"
   ],
   "used_video_ids": [
     286272,
@@ -1373,7 +1379,10 @@
     92145,
     90877,
     171827,
-    240320
+    240320,
+    207568,
+    151178,
+    47907
   ],
   "wave": 1,
   "wave_done": []
