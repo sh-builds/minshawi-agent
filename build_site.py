@@ -15,75 +15,89 @@ SHORT_NAMES = {
     "sudais": "السديس", "ayyoub": "محمد أيوب", "hudhaify": "الحذيفي",
     "abbad": "فارس عباد", "ajmi": "العجمي", "basfar": "بصفر",
 }
-MONTHS = "كانون الثاني,شباط,آذار,نيسان,أيار,حزيران,تموز,آب,أيلول,تشرين الأول,تشرين الثاني,كانون الأول".split(",")
-MP3_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+MP3_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
 
 PAGE = """<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07131f">
+<meta name="theme-color" content="#0b1724">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="تلاوات خاشعة">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;600;700&display=swap">
 <title>روائع التلاوات الخاشعة - __DATE__</title>
 <style>
-:root{color-scheme:dark;--ink:#07131f;--panel:#0e2235;--line:rgba(224,184,102,.22);--gold:#e0b866;--text:#f4eee0;--muted:#b4c4d4;--teal:#3cc9a9}
+:root{color-scheme:dark;--bg:#0b1724;--bar:#09121c;--card:#101f2f;--line:rgba(255,255,255,.1);--gold:#eab338;--gold-soft:rgba(234,179,56,.28);--text:#f3f4f6;--muted:#94a3b8;--teal:#3cc9a9}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;min-height:100vh;color:var(--text);font-family:Cairo,system-ui,sans-serif;line-height:1.6;background:radial-gradient(80% 480px at 50% 0,#1a4268,transparent) no-repeat,var(--ink)}
-main{max-width:1500px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
-header{text-align:center}
-h1{margin:0;font:700 clamp(2rem,7vw,3.2rem)/1.5 'Aref Ruqaa',serif;color:var(--gold)}
-header p{margin:0;color:var(--muted)}
-header p::before,header p::after{content:'۞';color:var(--gold);margin-inline:10px}
-.progress{max-width:340px;margin:12px auto 0;font-size:.9rem}
-.bar{height:8px;margin-top:4px;border-radius:9px;background:#ffffff1a;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;justify-content:flex-start;gap:8px;overflow-x:auto;padding:12px 4px;margin-bottom:14px;background:var(--ink);scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-@media(min-width:768px){nav{justify-content:center}}
-.list{display:grid;gap:18px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
-.card{padding:14px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px #0006}
-.card.active{border-color:var(--gold)}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Cairo,system-ui,sans-serif;line-height:1.55;background:radial-gradient(90% 420px at 50% 0,#173452,transparent) no-repeat,var(--bg)}
+main{max-width:1380px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(80px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 4px 14px}
+.title-box{text-align:right}
+h1{margin:0;font:700 clamp(1.7rem,4.5vw,2.65rem)/1.35 'Aref Ruqaa','Amiri',serif;color:var(--gold)}
+.batch-date{margin:2px 0 0;font-size:.9rem;color:var(--muted)}
+.star-counter{position:relative;width:78px;height:78px;flex:none;display:grid;place-items:center;text-align:center}
+.star-counter svg{position:absolute;inset:0;width:100%;height:100%}
+.star-counter .inner{position:relative;z-index:1;line-height:1.1}
+.star-counter b{display:block;font-size:1.25rem;color:#fff}
+.star-counter span{display:block;font-size:.72rem;color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;margin-bottom:18px;border-radius:16px;background:var(--bar);border:1px solid var(--line)}
+nav button{min-height:38px;padding:4px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:#132334;color:var(--text);font:700 .84rem Cairo,system-ui,sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
+nav button:hover{border-color:var(--gold)}
+nav button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#0b1724}
+.list{display:grid;gap:18px;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1024px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.list{grid-template-columns:1fr}}
+.card{padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.35);transition:border-color .2s}
+.card:first-child,.card.active{border-color:var(--gold)}
 .card.done{order:1;border-color:var(--teal)}
-.done video{opacity:.45}
-h2{display:flex;justify-content:space-between;align-items:center;margin:0;font:700 1.55rem/1.8 Amiri,serif;color:var(--gold)}
-.done h2::after{content:'✓ منشور';font:700 .8rem Cairo,sans-serif;color:var(--teal)}
-.meta{display:flex;flex-wrap:wrap;column-gap:16px;margin-bottom:10px;font-size:.875rem;color:var(--muted)}
-.meta span:first-child{width:100%;color:var(--text)}
-video{display:block;width:min(100%,calc(55vh * 9 / 16));aspect-ratio:9/16;margin:auto;background:#000;border-radius:14px}
-summary{cursor:pointer;padding:11px 4px;font-size:.9rem;color:var(--muted)}
-.cap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;line-height:1.8;padding:0 4px 12px}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
-button,.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:700 .875rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.done video{opacity:.48}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.num-star{position:relative;width:38px;height:38px;flex:none;display:grid;place-items:center}
+.num-star svg{position:absolute;inset:0;width:100%;height:100%}
+.num-star span{position:relative;z-index:1;font:700 .88rem Cairo,sans-serif;color:#0b1724}
+.head-info{flex:1;text-align:center;min-width:0}
+h2{margin:0;font:700 1.35rem/1.45 'Aref Ruqaa','Amiri',serif;color:#fff}
+.done h2::after{content:' ✓';font:700 .85rem Cairo,sans-serif;color:var(--teal)}
+.meta-line{font-size:.82rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+video{display:block;width:100%;aspect-ratio:9/16;background:#000;border-radius:12px}
+summary{cursor:pointer;padding:9px 4px;font-size:.85rem;color:var(--muted)}
+.cap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.75;padding:0 4px 10px;color:#e2e8f0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+button,.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:4px 10px;border-radius:11px;border:1px solid var(--line);background:#142538;color:var(--text);font:700 .84rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 button:hover,.btn:hover{border-color:var(--gold)}
 button:disabled{opacity:.6;cursor:wait}
-:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.share{grid-column:1/-1;min-height:54px;font-size:1.05rem;background:var(--gold);color:var(--ink)}
-.dl div{display:grid;gap:8px;margin-top:8px}
-.mark{grid-column:1/-1;border-style:dashed}
-.ask{display:flex;flex-wrap:wrap;gap:8px;padding:10px;margin-bottom:8px;border-radius:12px;background:#3cc9a926;text-align:center}
-.ask b{width:100%}
+.share{grid-column:1/-1;min-height:46px;font-size:.95rem;background:var(--gold);border-color:var(--gold);color:#0b1724}
+.mark{grid-column:1/-1;background:transparent;border-style:dashed}
+.ask{display:flex;flex-wrap:wrap;gap:8px;padding:9px;margin-top:8px;border-radius:11px;background:rgba(60,201,169,.16);text-align:center}
+.ask b{width:100%;font-size:.88rem}
 .ask button{flex:1}
-nav button{flex:none;min-height:44px;padding-inline:16px;border-radius:99px}
-nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-#toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:12px 16px;border-radius:12px;background:var(--text);color:var(--ink);text-align:center;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:400px;margin:auto;padding:11px 16px;border-radius:12px;background:var(--gold);color:#0b1724;text-align:center;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 #toast.show{opacity:1}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <header>
-  <h1>روائع التلاوات الخاشعة</h1><p>دفعة __DATE__</p>
-  <div class="progress" role="status">نشرت <b id="count">0</b> من __COUNT__<div class="bar"><i id="bar"></i></div></div>
+  <div class="title-box">
+    <h1>روائع التلاوات الخاشعة</h1>
+    <p class="batch-date">دفعة __DATE__</p>
+  </div>
+  <div class="star-counter" role="status" aria-label="إنجاز اليوم">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="12" y="12" width="40" height="40" rx="2" fill="none" stroke="#eab338" stroke-width="4.5"/>
+      <rect x="12" y="12" width="40" height="40" rx="2" fill="none" stroke="#eab338" stroke-width="4.5" transform="rotate(45 32 32)"/>
+      <rect x="12" y="12" width="40" height="40" rx="2" fill="#101f2f"/>
+      <rect x="12" y="12" width="40" height="40" rx="2" fill="#101f2f" transform="rotate(45 32 32)"/>
+    </svg>
+    <div class="inner"><b id="count">0</b><span>من __COUNT__</span></div>
+  </div>
 </header>
-<nav aria-label="تصفية المقاطع">__TABS__<button id="todo" aria-pressed="false">غير المنشور فقط</button></nav>
+<nav aria-label="تصفية المقاطع">__TABS__<button id="todo" aria-pressed="false">غير المنشور</button></nav>
 <div class="list" id="list">__CARDS__</div>
 </main>
 <div id="toast" role="status"></div>
@@ -112,9 +126,7 @@ function paint() {
     c.classList.toggle('done', d);
     c.querySelector('.mark').textContent = d ? 'تراجع، لسا ما انتشر' : 'علّمه منشور';
   });
-  const n = cards.filter(c => done.has(c.dataset.name)).length;
-  $('count').textContent = n;
-  $('bar').style.width = (cards.length ? n / cards.length * 100 : 0) + '%';
+  $('count').textContent = cards.filter(c => done.has(c.dataset.name)).length;
   filter();
 }
 function toast(msg) {
@@ -154,12 +166,12 @@ async function share(card, btn) {
       await navigator.share({ files: [file], text });
       files.delete(name);
       const copied = await copy(text);
-      toast(copied ? 'الوصف منسوخ، الصقه عند النشر' : 'تمت المشاركة — اضغط نسخ الوصف إذا لزم');
+      toast(copied ? 'الوصف منسوخ، الصقه عند النشر' : 'تمت المشاركة');
     } else {
       files.delete(name);
       const copied = await copy(text);
       card.querySelector('a[download]').click();
-      toast(copied ? 'الوصف منسوخ والفيديو عم ينزل' : 'الفيديو عم ينزل — اضغط نسخ الوصف');
+      toast(copied ? 'الوصف منسوخ والفيديو عم ينزل' : 'الفيديو عم ينزل');
     }
     ask(card, true);
     btn.textContent = LABEL;
@@ -186,13 +198,6 @@ $('list').addEventListener('click', e => {
   if (act === 'copy') copy(card.querySelector('.cap').textContent)
     .then(ok => toast(ok ? 'تم نسخ الوصف' : 'ما انتسخ، انسخه يدوياً'));
 });
-document.addEventListener('click', e => {
-  const clickedDl = e.target.closest('details.dl');
-  const clickedDownloadLink = e.target.closest('details.dl a[download]');
-  document.querySelectorAll('details.dl[open]').forEach(d => {
-    if (d !== clickedDl || clickedDownloadLink) d.open = false;
-  });
-});
 document.querySelector('nav').addEventListener('click', e => {
   const tab = e.target.closest('button');
   if (!tab) return;
@@ -218,24 +223,11 @@ paint();
 </html>"""
 
 
-def fmt_ayah(value):
-    nums = re.findall(r"\d+", str(value))
-    if not nums:
-        return str(value)
-    first, last = nums[0], nums[-1]
-    return f"الآية {first}" if first == last else f"الآيات {first} إلى {last}"
-
-
-def fmt_time(seconds):
-    minutes, secs = divmod(round(float(seconds)), 60)
-    return f"{minutes}:{secs:02d}"
-
-
 def generate_html(batch_items):
     version = str(int(time.time()))
     cards, reciters = [], {}
 
-    for item in batch_items:
+    for idx, item in enumerate(batch_items, start=1):
         name = os.path.basename(item["file_path"])
         url = f"videos/{quote(name)}?v={version}"
         rid = item.get("reciter_id", "minshawi")
@@ -253,20 +245,31 @@ def generate_html(batch_items):
             mp3 = item["audio_web"]
             mp3_btn = f'<a class="btn" href="videos/{quote(mp3)}?v={version}" download="{html.escape(mp3)}">{MP3_ICON}الصوت MP3</a>'
 
+        dur_val = round(float(item["duration"]), 1)
         cards.append(f"""
 <article class="card" data-reciter="{html.escape(rid)}" data-name="{html.escape(name)}" data-url="{url}">
-  <h2>{html.escape(item["surah_name"])}</h2>
-  <div class="meta"><span>{html.escape(reciter)}</span><span>{html.escape(fmt_ayah(item["ayah_range"]))}</span><span>المدة {fmt_time(item["duration"])}</span><span>{html.escape(item["style"])}</span></div>
+  <div class="card-head">
+    <div class="num-star" aria-hidden="true">
+      <svg viewBox="0 0 40 40">
+        <rect x="7" y="7" width="26" height="26" rx="2" fill="#eab338"/>
+        <rect x="7" y="7" width="26" height="26" rx="2" fill="#eab338" transform="rotate(45 20 20)"/>
+      </svg>
+      <span>{idx}</span>
+    </div>
+    <div class="head-info">
+      <h2>{html.escape(item["surah_name"])}</h2>
+      <div class="meta-line">{html.escape(reciter)} &nbsp;{html.escape(str(item["ayah_range"]))}</div>
+      <div class="meta-line">{html.escape(item["style"])} &nbsp;{dur_val} ث</div>
+    </div>
+  </div>
   <video controls playsinline {video}></video>
   <details><summary>وصف المنشور</summary><div class="cap">{html.escape(item["caption"])}</div></details>
   <div class="ask" hidden><b>نشرته على تيك توك؟</b><button data-act="yes">نعم، نشرته</button><button data-act="no">لسا</button></div>
   <div class="btns">
     <button class="share" data-act="share">مشاركة ونشر</button>
     <button data-act="copy">نسخ الوصف</button>
-    <details class="dl"><summary class="btn">تحميل ▾</summary><div>
-      <a class="btn" href="{url}" download="{html.escape(name)}">الفيديو</a>
-      {mp3_btn}
-    </div></details>
+    <a class="btn" href="{url}" download="{html.escape(name)}">تحميل الفيديو</a>
+    {mp3_btn}
     <button class="mark" data-act="mark">علّمه منشور</button>
   </div>
 </article>""")
@@ -279,10 +282,10 @@ def generate_html(batch_items):
 
     now = datetime.now()
     day_key = now.strftime("%Y-%m-%d")
-    page = (PAGE.replace("__DATE__", f"{now.day} {MONTHS[now.month - 1]} {now.year}")
+    date_label = now.strftime("%d-%m-%Y")
+    page = (PAGE.replace("__DATE__", date_label)
                 .replace("__DAY_KEY__", day_key)
                 .replace("__COUNT__", str(len(batch_items)))
-                .replace("__VER__", version)
                 .replace("__TABS__", tabs)
                 .replace("__CARDS__", "".join(cards) or "<p>ما في مقاطع اليوم، شغّل السكربت مرة ثانية.</p>"))
 
