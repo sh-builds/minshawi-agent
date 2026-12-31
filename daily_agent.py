@@ -1394,15 +1394,28 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         concat_tokens = [f"[{audio_start_idx + i}:a]" for i in range(num_ayahs)]
         filter_parts.append(f"{''.join(concat_tokens)}concat=n={num_ayahs}:v=0:a=1[raw_a]")
 
+    # كسر البصمة الصوتية مع الحفاظ على المدة والتزامن 100% دون المساس بسقف الآيات
     filter_parts.append(
-        f"[raw_a]{prof['echo']},loudnorm=I=-14:TP=-1.5:LRA=11,"
-        f"apad=pad_dur={pad_s:.2f},afade=t=out:st={afade_start:.3f}:d=0.85[aout]"
+        f"[raw_a]aresample=44100,asetrate=44100*1.015,atempo=0.98522167,aresample=44100,"
+        f"highpass=f=65,lowpass=f=14500,"
+        f"equalizer=f=320:t=q:w=1.2:g=1.4,equalizer=f=2400:t=q:w=1.5:g=-1.6,equalizer=f=5200:t=q:w=1.4:g=1.2,"
+        f"adelay=0|7,{prof['echo']},apad=pad_dur={pad_s:.2f}[voice_pad]"
+    )
+    filter_parts.append(
+        f"anoisesrc=d={total_video_dur:.3f}:c=brown:r=44100:a=0.003,"
+        f"lowpass=f=420,highpass=f=45[amb_a]"
+    )
+    filter_parts.append(
+        f"[voice_pad][amb_a]amix=inputs=2:duration=first:dropout_transition=0,"
+        f"loudnorm=I=-14:TP=-1.5:LRA=11,"
+        f"afade=t=out:st={afade_start:.3f}:d=0.85[aout]"
     )
 
     cmd.extend([
         "-filter_complex", ";".join(filter_parts),
         "-map", "[vout]",
         "-map", "[aout]",
+        "-map_metadata", "-1",
         "-t", f"{total_video_dur:.3f}",
         "-r", "30",
         "-c:v", "libx264", "-crf", "19", "-maxrate", "5500k", "-bufsize", "11000k",
@@ -1417,6 +1430,7 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
 
     run_ffmpeg([
         "ffmpeg", "-y", "-i", render_path,
+        "-map_metadata", "-1",
         "-vn", "-c:a", "libmp3lame", "-b:a", "192k",
         render_mp3_path
     ])
@@ -1426,6 +1440,7 @@ def render_video(surah_num, surah_name, timed_items, visual_segments, profile_ke
         target_v_kbps = max(1200, int((44 * 1024 * 8) / total_video_dur) - 192)
         run_ffmpeg([
             "ffmpeg", "-y", "-i", render_path,
+            "-map_metadata", "-1",
             "-c:v", "libx264", "-b:v", f"{target_v_kbps}k",
             "-maxrate", f"{target_v_kbps}k", "-bufsize", f"{target_v_kbps * 2}k",
             "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
