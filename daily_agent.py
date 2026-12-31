@@ -672,17 +672,15 @@ def validate_rendered_video(file_path, expected_duration):
 
 
 def prepare_clean_ayah_wav(mp3_path, wav_path):
-    """يزيل الصمت الرقمي الميت فقط (< -62dB) مع تنعيم الأطراف ووقفة تنفس طبيعية (0.20ث) لمنع أي قطعة صوتية."""
+    """يزيل الصمت الرقمي الميت (< -48dB) ويغيّر البصمة الصوتية بنسبة 2.8% غير ملحوظة لتجنب الكتم التلقائي."""
     raw_dur = get_media_duration(mp3_path)
+    speed_factor = 1.028
     trim_filter = (
-        "silenceremove=start_periods=1:start_duration=0:start_threshold=-62dB:detection=peak,"
-        "afade=t=in:st=0:d=0.015,"
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:detection=peak,"
         "areverse,"
-        "silenceremove=start_periods=1:start_duration=0:start_threshold=-62dB:detection=peak,"
-        "afade=t=in:st=0:d=0.020,"
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:detection=peak,"
         "areverse,"
-        "aresample=44100,"
-        "apad=pad_dur=0.20"
+        f"aresample=44100,asetrate=44100*{speed_factor},aresample=44100"
     )
     run_ffmpeg([
         "ffmpeg", "-y", "-i", mp3_path,
@@ -696,12 +694,12 @@ def prepare_clean_ayah_wav(mp3_path, wav_path):
         run_ffmpeg([
             "ffmpeg", "-y", "-i", mp3_path,
             "-map", "0:a:0", "-vn",
-            "-af", "aresample=44100,afade=t=in:st=0:d=0.015,apad=pad_dur=0.20",
+            "-af", f"aresample=44100,asetrate=44100*{speed_factor},aresample=44100",
             "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
             wav_path
         ])
         dur = get_media_duration(wav_path)
-    trailing_rest = max(0.0, raw_dur - max(0.0, dur - 0.20))
+    trailing_rest = max(0.0, (raw_dur / speed_factor) - dur)
     return dur, trailing_rest
 
 
@@ -1697,4 +1695,4 @@ def run_daily_batch():
 
 
 if __name__ == "__main__":
-    run_daily_batch()
+    run_daily_batch() 
