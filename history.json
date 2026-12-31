@@ -984,7 +984,10 @@
     "minshawi_murattal:18:107",
     "minshawi_murattal:18:108",
     "minshawi_murattal:18:109",
-    "minshawi_murattal:18:110"
+    "minshawi_murattal:18:110",
+    "dosari:40:7",
+    "dosari:40:8",
+    "dosari:40:9"
   ],
   "used_video_ids": [
     286272,
@@ -1409,7 +1412,10 @@
     112056,
     200327,
     124291,
-    221870
+    221870,
+    264,
+    28626,
+    137961
   ],
   "wave": 1,
   "wave_done": []
