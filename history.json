@@ -929,7 +929,9 @@
     "husary_mujawwad:78:31",
     "husary_mujawwad:78:32",
     "husary_mujawwad:78:33",
-    "husary_mujawwad:78:34"
+    "husary_mujawwad:78:34",
+    "husary_murattal:3:26",
+    "husary_murattal:3:27"
   ],
   "used_video_ids": [
     286272,
@@ -1335,7 +1337,9 @@
     108704,
     118768,
     139340,
-    189291
+    189291,
+    71710,
+    200329
   ],
   "wave": 1,
   "wave_done": []
