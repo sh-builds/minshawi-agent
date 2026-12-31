@@ -1031,7 +1031,11 @@
     "abdulbasit_murattal:112:1",
     "abdulbasit_murattal:112:2",
     "abdulbasit_murattal:112:3",
-    "abdulbasit_murattal:112:4"
+    "abdulbasit_murattal:112:4",
+    "qatami:18:107",
+    "qatami:18:108",
+    "qatami:18:109",
+    "qatami:18:110"
   ],
   "used_video_ids": [
     286272,
@@ -1473,7 +1477,10 @@
     276853,
     152085,
     102359,
-    234029
+    234029,
+    119064,
+    203878,
+    123091
   ],
   "wave": 1,
   "wave_done": []
