@@ -129,6 +129,9 @@ header p{margin:0;color:var(--muted);font-size:.85rem}
 .seal{--p:0;flex:none;width:92px;aspect-ratio:1;display:grid;place-items:center;clip-path:var(--star);background:conic-gradient(var(--teal) calc(var(--p)*1%),var(--gold) 0)}
 .seal span{width:84%;aspect-ratio:1;display:grid;place-content:center;text-align:center;line-height:1.1;clip-path:var(--star);background:var(--ink)}
 .seal b{font-size:1.5rem}.seal small{font-size:.7rem;color:var(--muted)}
+.warn{display:flex;align-items:center;gap:10px;padding:12px 16px;margin-bottom:14px;border-radius:14px;background:rgba(220,38,38,.16);border:1.5px solid #ef4444;color:#fecaca;font-size:.92rem;line-height:1.6}
+.warn svg{flex:none;width:22px;height:22px;color:#f87171}
+.warn b{color:#fff}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin-bottom:12px;background:var(--ink);scrollbar-width:none}
 .list{display:grid;gap:20px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .card{padding:12px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
@@ -164,6 +167,10 @@ nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
   <div><h1>روائع التلاوات الخاشعة</h1><p>دفعة __DATE__</p></div>
   <div class="seal" id="seal" role="status" aria-label="عدد المقاطع المنشورة"><span><b id="count">0</b><small>من __COUNT__</small></span></div>
 </header>
+<div class="warn" role="note">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <span><b>تنبيه قبل النشر:</b> يرجى مشاهدة الفيديو كاملاً والتأكد من سلامة التلاوة والتفسير قبل مشاركته مع الناس.</span>
+</div>
 <nav aria-label="تصفية حسب القارئ">__TABS__</nav>
 <div class="list" id="list">__CARDS__</div>
 </main>
@@ -358,4 +365,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main() 
+    main()
