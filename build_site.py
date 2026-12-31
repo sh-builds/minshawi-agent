@@ -1,7 +1,9 @@
 import os
 import re
 import html
+import json
 import time
+import shutil
 from datetime import datetime
 from urllib.parse import quote
 
@@ -287,3 +289,39 @@ def generate_html(batch_items):
     os.makedirs(DOCS_DIR, exist_ok=True)
     with open(os.path.join(DOCS_DIR, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
+
+
+if __name__ == "__main__":
+    from daily_agent import run_daily_batch, BATCH_FILE
+
+    run_daily_batch()
+
+    with open(BATCH_FILE, "r", encoding="utf-8") as f:
+        batch_items = json.load(f)
+
+    videos_dir = os.path.join(DOCS_DIR, "videos")
+    os.makedirs(videos_dir, exist_ok=True)
+    keep_names = set()
+
+    for item in batch_items:
+        src_vid = item.get("file_path", "")
+        if src_vid and os.path.exists(src_vid):
+            vid_name = os.path.basename(src_vid)
+            shutil.copy2(src_vid, os.path.join(videos_dir, vid_name))
+            keep_names.add(vid_name)
+
+        src_aud = item.get("audio_path", "")
+        if src_aud and os.path.exists(src_aud):
+            aud_name = os.path.basename(src_aud)
+            shutil.copy2(src_aud, os.path.join(videos_dir, aud_name))
+            item["audio_web"] = aud_name
+            keep_names.add(aud_name)
+
+    for fname in os.listdir(videos_dir):
+        if fname not in keep_names:
+            try:
+                os.remove(os.path.join(videos_dir, fname))
+            except OSError:
+                pass
+
+    generate_html(batch_items)
