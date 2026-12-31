@@ -1081,7 +1081,11 @@
     "dosari:23:8",
     "dosari:23:9",
     "dosari:23:10",
-    "dosari:23:11"
+    "dosari:23:11",
+    "husary_murattal:55:26",
+    "husary_murattal:55:27",
+    "husary_murattal:55:28",
+    "husary_murattal:55:29"
   ],
   "used_video_ids": [
     286272,
@@ -1543,7 +1547,9 @@
     92858,
     285511,
     218082,
-    7433
+    7433,
+    398410,
+    291385
   ],
   "wave": 1,
   "wave_done": []
