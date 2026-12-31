@@ -18,7 +18,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install faster-whisper requests
+        run: |
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install faster-whisper requests pillow arabic-reshaper python-bidi numpy mutagen
 
       - name: Generate basmala_map.json
         run: python scan_basmala.py
