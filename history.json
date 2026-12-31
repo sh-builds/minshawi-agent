@@ -1092,7 +1092,11 @@
     "abdulbasit_mujawwad:78:34",
     "abdulbasit_mujawwad:78:35",
     "abdulbasit_mujawwad:78:36",
-    "abdulbasit_mujawwad:78:37"
+    "abdulbasit_mujawwad:78:37",
+    "qatami:112:1",
+    "qatami:112:2",
+    "qatami:112:3",
+    "qatami:112:4"
   ],
   "used_video_ids": [
     286272,
@@ -1558,7 +1562,8 @@
     398410,
     291385,
     85373,
-    94005
+    94005,
+    40490
   ],
   "wave": 1,
   "wave_done": []
