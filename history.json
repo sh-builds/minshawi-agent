@@ -1055,7 +1055,18 @@
     "husary_mujawwad:70:14",
     "abdulbasit_murattal:39:53",
     "abdulbasit_murattal:39:54",
-    "abdulbasit_murattal:39:55"
+    "abdulbasit_murattal:39:55",
+    "qatami:93:1",
+    "qatami:93:2",
+    "qatami:93:3",
+    "qatami:93:4",
+    "qatami:93:5",
+    "qatami:93:6",
+    "qatami:93:7",
+    "qatami:93:8",
+    "qatami:93:9",
+    "qatami:93:10",
+    "qatami:93:11"
   ],
   "used_video_ids": [
     286272,
@@ -1511,7 +1522,9 @@
     228341,
     143635,
     8042,
-    267109
+    267109,
+    249875,
+    242183
   ],
   "wave": 1,
   "wave_done": []
