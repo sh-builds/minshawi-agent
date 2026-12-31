@@ -980,7 +980,11 @@
     "qatami:23:8",
     "qatami:23:9",
     "qatami:23:10",
-    "qatami:23:11"
+    "qatami:23:11",
+    "minshawi_murattal:18:107",
+    "minshawi_murattal:18:108",
+    "minshawi_murattal:18:109",
+    "minshawi_murattal:18:110"
   ],
   "used_video_ids": [
     286272,
@@ -1403,7 +1407,9 @@
     198407,
     30241,
     112056,
-    200327
+    200327,
+    124291,
+    221870
   ],
   "wave": 1,
   "wave_done": []
