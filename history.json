@@ -1070,7 +1070,18 @@
     "minshawi_mujawwad:55:26",
     "minshawi_mujawwad:55:27",
     "minshawi_mujawwad:55:28",
-    "minshawi_mujawwad:55:29"
+    "minshawi_mujawwad:55:29",
+    "dosari:23:1",
+    "dosari:23:2",
+    "dosari:23:3",
+    "dosari:23:4",
+    "dosari:23:5",
+    "dosari:23:6",
+    "dosari:23:7",
+    "dosari:23:8",
+    "dosari:23:9",
+    "dosari:23:10",
+    "dosari:23:11"
   ],
   "used_video_ids": [
     286272,
@@ -1530,7 +1541,9 @@
     249875,
     242183,
     92858,
-    285511
+    285511,
+    218082,
+    7433
   ],
   "wave": 1,
   "wave_done": []
