@@ -9,199 +9,201 @@
 <meta name="apple-mobile-web-app-title" content="تلاوات خاشعة">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap">
-<title>روائع التلاوات الخاشعة - 2026-12-31</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap">
+<title>روائع التلاوات الخاشعة - 31 كانون الأول 2026</title>
 <style>
-:root{color-scheme:dark;--ink:#07131f;--panel:#0d2032;--line:rgba(224,184,102,.22);--gold:#e0b866;--text:#f4eee0;--muted:#a3b4c6;--teal:#3cc9a9;
---star:polygon(50% 0,65% 15%,85% 15%,85% 35%,100% 50%,85% 65%,85% 85%,65% 85%,50% 100%,35% 85%,15% 85%,15% 65%,0 50%,15% 35%,15% 15%,35% 15%)}
+:root{color-scheme:dark;--ink:#07131f;--panel:#0e2235;--line:rgba(224,184,102,.22);--gold:#e0b866;--text:#f4eee0;--muted:#b4c4d4;--teal:#3cc9a9}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;min-height:100vh;color:var(--text);font-family:Cairo,system-ui,sans-serif;background:radial-gradient(90% 420px at 50% 0,#163b5c,transparent) no-repeat,var(--ink)}
-main{max-width:1080px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:12px}
-h1{margin:0;font:700 clamp(1.8rem,8vw,3rem)/1.5 'Aref Ruqaa',serif;color:var(--gold)}
-header p{margin:0;color:var(--muted);font-size:.85rem}
-.seal{--p:0;flex:none;width:92px;aspect-ratio:1;display:grid;place-items:center;clip-path:var(--star);background:conic-gradient(var(--teal) calc(var(--p)*1%),var(--gold) 0)}
-.seal span{width:84%;aspect-ratio:1;display:grid;place-content:center;text-align:center;line-height:1.1;clip-path:var(--star);background:var(--ink)}
-.seal b{font-size:1.5rem}.seal small{font-size:.7rem;color:var(--muted)}
-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin-bottom:12px;background:var(--ink);scrollbar-width:none}
-.list{display:grid;gap:20px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
-.card{padding:12px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Cairo,system-ui,sans-serif;line-height:1.6;background:radial-gradient(80% 480px at 50% 0,#1a4268,transparent) no-repeat,var(--ink)}
+main{max-width:1500px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+header{text-align:center}
+h1{margin:0;font:700 clamp(2rem,7vw,3.2rem)/1.5 'Aref Ruqaa',serif;color:var(--gold)}
+header p{margin:0;color:var(--muted)}
+header p::before,header p::after{content:'۞';color:var(--gold);margin-inline:10px}
+.progress{max-width:340px;margin:12px auto 0;font-size:.9rem}
+.bar{height:8px;margin-top:4px;border-radius:9px;background:#ffffff1a;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;justify-content:flex-start;gap:8px;overflow-x:auto;padding:12px 4px;margin-bottom:14px;background:var(--ink);scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+@media(min-width:768px){nav{justify-content:center}}
+.list{display:grid;gap:18px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.card{padding:14px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px #0006}
 .card.active{border-color:var(--gold)}
-.card.done{border-color:var(--teal)}
-.head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.num{flex:none;width:44px;aspect-ratio:1;display:grid;place-items:center;clip-path:var(--star);background:var(--gold);color:var(--ink);font-weight:700}
-h2{margin:0;font:700 1.4rem/1.5 'Aref Ruqaa',serif}
-.meta{display:flex;flex-wrap:wrap;column-gap:12px;font-size:.78rem;color:var(--muted)}
-video{display:block;width:100%;aspect-ratio:9/16;max-height:68vh;object-fit:contain;background:#000;border-radius:12px}
-summary{cursor:pointer;padding:11px 4px;font-size:.85rem;color:var(--muted)}
-.cap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.7;padding:0 4px 12px}
-.btns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-button,.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:700 .82rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.card.done{order:1;border-color:var(--teal)}
+.done video{opacity:.45}
+h2{display:flex;justify-content:space-between;align-items:center;margin:0;font:700 1.55rem/1.8 Amiri,serif;color:var(--gold)}
+.done h2::after{content:'✓ منشور';font:700 .8rem Cairo,sans-serif;color:var(--teal)}
+.meta{display:flex;flex-wrap:wrap;column-gap:16px;margin-bottom:10px;font-size:.875rem;color:var(--muted)}
+.meta span:first-child{width:100%;color:var(--text)}
+video{display:block;width:min(100%,calc(55vh * 9 / 16));aspect-ratio:9/16;margin:auto;background:#000;border-radius:14px}
+summary{cursor:pointer;padding:11px 4px;font-size:.9rem;color:var(--muted)}
+.cap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;line-height:1.8;padding:0 4px 12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+button,.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:700 .875rem Cairo,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 button:hover,.btn:hover{border-color:var(--gold)}
-button:active,.btn:active{transform:scale(.98)}
 button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.share{grid-column:1/-1;min-height:54px;font-size:1rem;background:var(--gold);color:var(--ink)}
-.mp3{border-color:rgba(224,184,102,.42);color:var(--gold);background:rgba(224,184,102,.08)}
-.mp3 svg{flex:none;width:17px;height:17px}
+.share{grid-column:1/-1;min-height:54px;font-size:1.05rem;background:var(--gold);color:var(--ink)}
+.dl div{display:grid;gap:8px;margin-top:8px}
+.mark{grid-column:1/-1;border-style:dashed}
+.ask{display:flex;flex-wrap:wrap;gap:8px;padding:10px;margin-bottom:8px;border-radius:12px;background:#3cc9a926;text-align:center}
+.ask b{width:100%}
+.ask button{flex:1}
 nav button{flex:none;min-height:44px;padding-inline:16px;border-radius:99px}
 nav button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-.done .mark{background:var(--teal);color:var(--ink)}
-#toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:12px 16px;border-radius:12px;background:var(--text);color:var(--ink);text-align:center;font-weight:700;opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
-#toast.show{opacity:1;transform:none}
+#toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:12px 16px;border-radius:12px;background:var(--text);color:var(--ink);text-align:center;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <header>
-  <div><h1>روائع التلاوات الخاشعة</h1><p>دفعة 2026-12-31</p></div>
-  <div class="seal" id="seal" role="status" aria-label="عدد المقاطع المنشورة"><span><b id="count">0</b><small>من 5</small></span></div>
+  <h1>روائع التلاوات الخاشعة</h1><p>دفعة 31 كانون الأول 2026</p>
+  <div class="progress" role="status">نشرت <b id="count">0</b> من 5<div class="bar"><i id="bar"></i></div></div>
 </header>
-<nav aria-label="تصفية حسب القارئ"><button data-r="all" aria-pressed="true">الكل (5)</button><button data-r="husary" aria-pressed="false">الحصري (1)</button><button data-r="abdulbasit" aria-pressed="false">عبد الباسط (1)</button><button data-r="qatami" aria-pressed="false">القطامي (1)</button><button data-r="minshawi" aria-pressed="false">المنشاوي (1)</button><button data-r="dosari" aria-pressed="false">الدوسري (1)</button></nav>
+<nav aria-label="تصفية المقاطع"><button data-r="all" aria-pressed="true">الكل (5)</button><button data-r="husary" aria-pressed="false">الحصري (1)</button><button data-r="abdulbasit" aria-pressed="false">عبد الباسط (1)</button><button data-r="qatami" aria-pressed="false">القطامي (1)</button><button data-r="minshawi" aria-pressed="false">المنشاوي (1)</button><button data-r="dosari" aria-pressed="false">الدوسري (1)</button><button id="todo" aria-pressed="false">غير المنشور فقط</button></nav>
 <div class="list" id="list">
-<article class="card" data-reciter="husary" data-name="husary_murattal_s3_a26_27.mp4" data-url="videos/husary_murattal_s3_a26_27.mp4?v=1798701281">
-  <div class="head">
-    <span class="num">1</span>
-    <div>
-      <h2>سورة ال عمران</h2>
-      <div class="meta"><span>الشيخ محمود خليل الحصري</span><span>26-27</span><span>تلاوة مرتلة خاشعة</span><span>66.2 ث</span></div>
-    </div>
-  </div>
-  <video controls playsinline src="videos/husary_murattal_s3_a26_27.mp4?v=1798701281" poster="videos/husary_murattal_s3_a26_27.jpg?v=1798701281" preload="none"></video>
+<article class="card" data-reciter="husary" data-name="husary_mujawwad_s87_a14_19.mp4" data-url="videos/husary_mujawwad_s87_a14_19.mp4?v=1798703001">
+  <h2>سورة الأعلى</h2>
+  <div class="meta"><span>الشيخ محمود خليل الحصري</span><span>الآيات 14 إلى 19</span><span>المدة 1:08</span><span>تلاوة مجودة خاشعة</span></div>
+  <video controls playsinline src="videos/husary_mujawwad_s87_a14_19.mp4?v=1798703001#t=0.5" preload="metadata"></video>
   <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ محمود خليل الحصري 🤍
-📖 سورة ال عمران | الآيات (26 - 27)
-
-#قرآن #الحصري #محمود_خليل_الحصري #تلاوة_هادئة #القرآن_الكريم</div></details>
-  <div class="btns">
-    <button class="share" data-act="share">مشاركة ونشر</button>
-    <a class="btn" href="videos/husary_murattal_s3_a26_27.mp4?v=1798701281" download="husary_murattal_s3_a26_27.mp4">حفظ الفيديو</a>
-    <a class="btn mp3" href="videos/husary_murattal_s3_a26_27.mp3?v=1798701281" download="husary_murattal_s3_a26_27.mp3" title="تحميل الصوت MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>حفظ MP3</span></a>
-    <button data-act="copy">نسخ الوصف</button>
-    <button class="mark" data-act="mark">علّمه منشور</button>
-  </div>
-</article>
-<article class="card" data-reciter="abdulbasit" data-name="abdulbasit_murattal_s103_a1_3.mp4" data-url="videos/abdulbasit_murattal_s103_a1_3.mp4?v=1798701281">
-  <div class="head">
-    <span class="num">2</span>
-    <div>
-      <h2>سورة العصر</h2>
-      <div class="meta"><span>الشيخ عبد الباسط عبد الصمد</span><span>1-3</span><span>تلاوة مرتلة خاشعة</span><span>19.1 ث</span></div>
-    </div>
-  </div>
-  <video controls playsinline src="videos/abdulbasit_murattal_s103_a1_3.mp4?v=1798701281" poster="videos/abdulbasit_murattal_s103_a1_3.jpg?v=1798701281" preload="none"></video>
-  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ عبد الباسط عبد الصمد 🤍
-📖 سورة العصر | الآيات (1 - 3)
-
-#قرآن #عبدالباسط_عبدالصمد #تلاوات_خاشعة #القرآن_الكريم #سكينة</div></details>
-  <div class="btns">
-    <button class="share" data-act="share">مشاركة ونشر</button>
-    <a class="btn" href="videos/abdulbasit_murattal_s103_a1_3.mp4?v=1798701281" download="abdulbasit_murattal_s103_a1_3.mp4">حفظ الفيديو</a>
-    <a class="btn mp3" href="videos/abdulbasit_murattal_s103_a1_3.mp3?v=1798701281" download="abdulbasit_murattal_s103_a1_3.mp3" title="تحميل الصوت MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>حفظ MP3</span></a>
-    <button data-act="copy">نسخ الوصف</button>
-    <button class="mark" data-act="mark">علّمه منشور</button>
-  </div>
-</article>
-<article class="card" data-reciter="qatami" data-name="qatami_s87_a14_19.mp4" data-url="videos/qatami_s87_a14_19.mp4?v=1798701281">
-  <div class="head">
-    <span class="num">3</span>
-    <div>
-      <h2>سورة الأعلى</h2>
-      <div class="meta"><span>الشيخ ناصر القطامي</span><span>14-19</span><span>تلاوة مرتلة خاشعة</span><span>28.9 ث</span></div>
-    </div>
-  </div>
-  <video controls playsinline src="videos/qatami_s87_a14_19.mp4?v=1798701281" poster="videos/qatami_s87_a14_19.jpg?v=1798701281" preload="none"></video>
-  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ ناصر القطامي 🤍
 📖 سورة الأعلى | الآيات (14 - 19)
 
-#قرآن #ناصر_القطامي #الشيخ_ناصر_القطامي #تلاوات_خاشعة #القرآن_الكريم</div></details>
+#قرآن #الحصري #محمود_خليل_الحصري #تلاوات_خاشعة #القرآن_الكريم</div></details>
+  <div class="ask" hidden><b>نشرته على تيك توك؟</b><button data-act="yes">نعم، نشرته</button><button data-act="no">لسا</button></div>
   <div class="btns">
     <button class="share" data-act="share">مشاركة ونشر</button>
-    <a class="btn" href="videos/qatami_s87_a14_19.mp4?v=1798701281" download="qatami_s87_a14_19.mp4">حفظ الفيديو</a>
-    <a class="btn mp3" href="videos/qatami_s87_a14_19.mp3?v=1798701281" download="qatami_s87_a14_19.mp3" title="تحميل الصوت MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>حفظ MP3</span></a>
     <button data-act="copy">نسخ الوصف</button>
+    <details class="dl"><summary class="btn">تحميل ▾</summary><div>
+      <a class="btn" href="videos/husary_mujawwad_s87_a14_19.mp4?v=1798703001" download="husary_mujawwad_s87_a14_19.mp4">الفيديو</a>
+      <a class="btn" href="videos/husary_mujawwad_s87_a14_19.mp3?v=1798703001" download="husary_mujawwad_s87_a14_19.mp3"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>الصوت MP3</a>
+    </div></details>
     <button class="mark" data-act="mark">علّمه منشور</button>
   </div>
 </article>
-<article class="card" data-reciter="minshawi" data-name="minshawi_murattal_s36_a26_32.mp4" data-url="videos/minshawi_murattal_s36_a26_32.mp4?v=1798701281">
-  <div class="head">
-    <span class="num">4</span>
-    <div>
-      <h2>سورة يس</h2>
-      <div class="meta"><span>الشيخ محمد صديق المنشاوي</span><span>26-32</span><span>تلاوة مرتلة خاشعة</span><span>76.9 ث</span></div>
-    </div>
+<article class="card" data-reciter="abdulbasit" data-name="abdulbasit_murattal_s97_a1_5.mp4" data-url="videos/abdulbasit_murattal_s97_a1_5.mp4?v=1798703001">
+  <h2>سورة القدر</h2>
+  <div class="meta"><span>الشيخ عبد الباسط عبد الصمد</span><span>الآيات 1 إلى 5</span><span>المدة 0:38</span><span>تلاوة مرتلة خاشعة</span></div>
+  <video controls playsinline src="videos/abdulbasit_murattal_s97_a1_5.mp4?v=1798703001#t=0.5" preload="metadata"></video>
+  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ عبد الباسط عبد الصمد 🤍
+📖 سورة القدر | الآيات (1 - 5)
+
+#قرآن #عبدالباسط_عبدالصمد #تلاوات_خاشعة #القرآن_الكريم #سكينة</div></details>
+  <div class="ask" hidden><b>نشرته على تيك توك؟</b><button data-act="yes">نعم، نشرته</button><button data-act="no">لسا</button></div>
+  <div class="btns">
+    <button class="share" data-act="share">مشاركة ونشر</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <details class="dl"><summary class="btn">تحميل ▾</summary><div>
+      <a class="btn" href="videos/abdulbasit_murattal_s97_a1_5.mp4?v=1798703001" download="abdulbasit_murattal_s97_a1_5.mp4">الفيديو</a>
+      <a class="btn" href="videos/abdulbasit_murattal_s97_a1_5.mp3?v=1798703001" download="abdulbasit_murattal_s97_a1_5.mp3"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>الصوت MP3</a>
+    </div></details>
+    <button class="mark" data-act="mark">علّمه منشور</button>
   </div>
-  <video controls playsinline src="videos/minshawi_murattal_s36_a26_32.mp4?v=1798701281" poster="videos/minshawi_murattal_s36_a26_32.jpg?v=1798701281" preload="none"></video>
+</article>
+<article class="card" data-reciter="qatami" data-name="qatami_s23_a1_11.mp4" data-url="videos/qatami_s23_a1_11.mp4?v=1798703001">
+  <h2>سورة المؤمنون</h2>
+  <div class="meta"><span>الشيخ ناصر القطامي</span><span>الآيات 1 إلى 11</span><span>المدة 1:13</span><span>تلاوة مرتلة خاشعة</span></div>
+  <video controls playsinline src="videos/qatami_s23_a1_11.mp4?v=1798703001#t=0.5" preload="metadata"></video>
+  <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ ناصر القطامي 🤍
+📖 سورة المؤمنون | الآيات (1 - 11)
+
+#قرآن #ناصر_القطامي #الشيخ_ناصر_القطامي #تلاوات_خاشعة #القرآن_الكريم</div></details>
+  <div class="ask" hidden><b>نشرته على تيك توك؟</b><button data-act="yes">نعم، نشرته</button><button data-act="no">لسا</button></div>
+  <div class="btns">
+    <button class="share" data-act="share">مشاركة ونشر</button>
+    <button data-act="copy">نسخ الوصف</button>
+    <details class="dl"><summary class="btn">تحميل ▾</summary><div>
+      <a class="btn" href="videos/qatami_s23_a1_11.mp4?v=1798703001" download="qatami_s23_a1_11.mp4">الفيديو</a>
+      <a class="btn" href="videos/qatami_s23_a1_11.mp3?v=1798703001" download="qatami_s23_a1_11.mp3"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>الصوت MP3</a>
+    </div></details>
+    <button class="mark" data-act="mark">علّمه منشور</button>
+  </div>
+</article>
+<article class="card" data-reciter="minshawi" data-name="minshawi_murattal_s18_a107_110.mp4" data-url="videos/minshawi_murattal_s18_a107_110.mp4?v=1798703001">
+  <h2>سورة الكهف</h2>
+  <div class="meta"><span>الشيخ محمد صديق المنشاوي</span><span>الآيات 107 إلى 110</span><span>المدة 1:10</span><span>تلاوة مرتلة خاشعة</span></div>
+  <video controls playsinline src="videos/minshawi_murattal_s18_a107_110.mp4?v=1798703001#t=0.5" preload="metadata"></video>
   <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ محمد صديق المنشاوي 🤍
-📖 سورة يس | الآيات (26 - 32)
+📖 سورة الكهف | الآيات (107 - 110)
 
 #قرآن #المنشاوي #تلاوات_خاشعة #راحة_نفسية #القرآن_الكريم</div></details>
+  <div class="ask" hidden><b>نشرته على تيك توك؟</b><button data-act="yes">نعم، نشرته</button><button data-act="no">لسا</button></div>
   <div class="btns">
     <button class="share" data-act="share">مشاركة ونشر</button>
-    <a class="btn" href="videos/minshawi_murattal_s36_a26_32.mp4?v=1798701281" download="minshawi_murattal_s36_a26_32.mp4">حفظ الفيديو</a>
-    <a class="btn mp3" href="videos/minshawi_murattal_s36_a26_32.mp3?v=1798701281" download="minshawi_murattal_s36_a26_32.mp3" title="تحميل الصوت MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>حفظ MP3</span></a>
     <button data-act="copy">نسخ الوصف</button>
+    <details class="dl"><summary class="btn">تحميل ▾</summary><div>
+      <a class="btn" href="videos/minshawi_murattal_s18_a107_110.mp4?v=1798703001" download="minshawi_murattal_s18_a107_110.mp4">الفيديو</a>
+      <a class="btn" href="videos/minshawi_murattal_s18_a107_110.mp3?v=1798703001" download="minshawi_murattal_s18_a107_110.mp3"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>الصوت MP3</a>
+    </div></details>
     <button class="mark" data-act="mark">علّمه منشور</button>
   </div>
 </article>
-<article class="card" data-reciter="dosari" data-name="dosari_s93_a1_11.mp4" data-url="videos/dosari_s93_a1_11.mp4?v=1798701281">
-  <div class="head">
-    <span class="num">5</span>
-    <div>
-      <h2>سورة الضحى</h2>
-      <div class="meta"><span>الشيخ ياسر الدوسري</span><span>1-11</span><span>تلاوة مرتلة خاشعة</span><span>46.7 ث</span></div>
-    </div>
-  </div>
-  <video controls playsinline src="videos/dosari_s93_a1_11.mp4?v=1798701281" poster="videos/dosari_s93_a1_11.jpg?v=1798701281" preload="none"></video>
+<article class="card" data-reciter="dosari" data-name="dosari_s40_a7_9.mp4" data-url="videos/dosari_s40_a7_9.mp4?v=1798703001">
+  <h2>سورة غافر</h2>
+  <div class="meta"><span>الشيخ ياسر الدوسري</span><span>الآيات 7 إلى 9</span><span>المدة 1:12</span><span>تلاوة مرتلة خاشعة</span></div>
+  <video controls playsinline src="videos/dosari_s40_a7_9.mp4?v=1798703001#t=0.5" preload="metadata"></video>
   <details><summary>وصف المنشور</summary><div class="cap">تلاوة خاشعة بصوت الشيخ ياسر الدوسري 🤍
-📖 سورة الضحى | الآيات (1 - 11)
+📖 سورة غافر | الآيات (7 - 9)
 
 #قرآن #ياسر_الدوسري #الشيخ_ياسر_الدوسري #تلاوات_خاشعة #القرآن_الكريم</div></details>
+  <div class="ask" hidden><b>نشرته على تيك توك؟</b><button data-act="yes">نعم، نشرته</button><button data-act="no">لسا</button></div>
   <div class="btns">
     <button class="share" data-act="share">مشاركة ونشر</button>
-    <a class="btn" href="videos/dosari_s93_a1_11.mp4?v=1798701281" download="dosari_s93_a1_11.mp4">حفظ الفيديو</a>
-    <a class="btn mp3" href="videos/dosari_s93_a1_11.mp3?v=1798701281" download="dosari_s93_a1_11.mp3" title="تحميل الصوت MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>حفظ MP3</span></a>
     <button data-act="copy">نسخ الوصف</button>
+    <details class="dl"><summary class="btn">تحميل ▾</summary><div>
+      <a class="btn" href="videos/dosari_s40_a7_9.mp4?v=1798703001" download="dosari_s40_a7_9.mp4">الفيديو</a>
+      <a class="btn" href="videos/dosari_s40_a7_9.mp3?v=1798703001" download="dosari_s40_a7_9.mp3"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>الصوت MP3</a>
+    </div></details>
     <button class="mark" data-act="mark">علّمه منشور</button>
   </div>
 </article></div>
 </main>
 <div id="toast" role="status"></div>
 <script>
-const KEY = 'done-1798701281', LABEL = 'مشاركة ونشر';
+const KEY = 'done-2026-12-31', LABEL = 'مشاركة ونشر';
 const cards = [...document.querySelectorAll('.card')], files = new Map();
-let done = new Set(), timer;
+let done = new Set(), timer, reciter = 'all', todo = false;
 try {
   Object.keys(localStorage).forEach(k => {
     if (k.startsWith('done-') && k !== KEY) localStorage.removeItem(k);
   });
   done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
 } catch {}
+const $ = id => document.getElementById(id);
+const ask = (card, show) => card.querySelector('.ask').hidden = !show;
 
+function filter() {
+  cards.forEach(c => {
+    c.hidden = (reciter !== 'all' && c.dataset.reciter !== reciter) || (todo && done.has(c.dataset.name));
+    if (c.hidden) c.querySelector('video').pause();
+  });
+}
 function paint() {
   cards.forEach(c => {
-    const d = done.has(c.dataset.name), b = c.querySelector('.mark');
+    const d = done.has(c.dataset.name);
     c.classList.toggle('done', d);
-    b.textContent = d ? '✓ منشور' : 'علّمه منشور';
-    b.setAttribute('aria-pressed', d);
+    c.querySelector('.mark').textContent = d ? 'تراجع، لسا ما انتشر' : 'علّمه منشور';
   });
   const n = cards.filter(c => done.has(c.dataset.name)).length;
-  document.getElementById('count').textContent = n;
-  document.getElementById('seal').style.setProperty('--p', cards.length ? n / cards.length * 100 : 0);
+  $('count').textContent = n;
+  $('bar').style.width = (cards.length ? n / cards.length * 100 : 0) + '%';
+  filter();
+}
+function toast(msg) {
+  $('toast').textContent = msg;
+  $('toast').classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(() => $('toast').classList.remove('show'), 3000);
 }
 function setDone(c, value) {
   value ? done.add(c.dataset.name) : done.delete(c.dataset.name);
   try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch {}
+  ask(c, false);
   paint();
-}
-function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(timer);
-  timer = setTimeout(() => el.classList.remove('show'), 3000);
+  if (value && cards.every(x => done.has(x.dataset.name))) toast('ما شاء الله، خلصت دفعة اليوم');
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; }
@@ -213,7 +215,6 @@ async function copy(text) {
 }
 async function share(card, btn) {
   const text = card.querySelector('.cap').textContent, name = card.dataset.name;
-  copy(text);
   try {
     let file = files.get(name);
     if (!file) {
@@ -226,42 +227,58 @@ async function share(card, btn) {
     }
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], text });
-      setDone(card, true);
-      toast('الوصف منسوخ، الصقه عند النشر');
+      files.delete(name);
+      const copied = await copy(text);
+      toast(copied ? 'الوصف منسوخ، الصقه عند النشر' : 'تمت المشاركة — اضغط نسخ الوصف إذا لزم');
     } else {
+      files.delete(name);
+      const copied = await copy(text);
       card.querySelector('a[download]').click();
-      toast('الوصف منسوخ والفيديو عم ينزل');
+      toast(copied ? 'الوصف منسوخ والفيديو عم ينزل' : 'الفيديو عم ينزل — اضغط نسخ الوصف');
     }
+    ask(card, true);
     btn.textContent = LABEL;
   } catch (err) {
     if (err.name === 'NotAllowedError' && files.has(name)) {
       btn.textContent = 'الفيديو جاهز، اضغط مرة ثانية';
     } else {
       btn.textContent = LABEL;
-      if (err.name !== 'AbortError') toast('ما زبطت المشاركة، جرّب زر الحفظ');
+      if (err.name !== 'AbortError') toast('ما زبطت المشاركة، جرّب زر التحميل');
     }
   } finally {
     btn.disabled = false;
   }
 }
 
-document.getElementById('list').addEventListener('click', e => {
+$('list').addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const card = btn.closest('.card'), act = btn.dataset.act;
   if (act === 'share') share(card, btn);
   if (act === 'mark') setDone(card, !done.has(card.dataset.name));
+  if (act === 'yes') setDone(card, true);
+  if (act === 'no') ask(card, false);
   if (act === 'copy') copy(card.querySelector('.cap').textContent)
     .then(ok => toast(ok ? 'تم نسخ الوصف' : 'ما انتسخ، انسخه يدوياً'));
+});
+document.addEventListener('click', e => {
+  const clickedDl = e.target.closest('details.dl');
+  const clickedDownloadLink = e.target.closest('details.dl a[download]');
+  document.querySelectorAll('details.dl[open]').forEach(d => {
+    if (d !== clickedDl || clickedDownloadLink) d.open = false;
+  });
 });
 document.querySelector('nav').addEventListener('click', e => {
   const tab = e.target.closest('button');
   if (!tab) return;
-  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b === tab));
-  cards.forEach(c => {
-    c.hidden = tab.dataset.r !== 'all' && c.dataset.reciter !== tab.dataset.r;
-    if (c.hidden) c.querySelector('video').pause();
-  });
+  if (tab.id === 'todo') {
+    todo = !todo;
+    tab.setAttribute('aria-pressed', todo);
+  } else {
+    reciter = tab.dataset.r;
+    document.querySelectorAll('nav [data-r]').forEach(b => b.setAttribute('aria-pressed', b === tab));
+  }
+  filter();
 });
 document.addEventListener('play', e => {
   cards.forEach(c => {
