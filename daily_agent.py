@@ -508,14 +508,14 @@ def detect_basmala_split(surah, profile_key, wav_path=None, total_dur=0.0):
 
 
 def trim_trailing_breath(wav_path):
-    """يقص فقط بداية الآية التالية المتسربة بعد صمت حقيقي دون المساس بآخر حرف من التلاوة."""
+    """يقص بداية الآية التالية أو شهقة النفس المتسربة بعد وقفة النهاية مع حماية الحروف الساكنة الخفيفة."""
     total_dur = get_media_duration(wav_path)
     if total_dur <= 3.0:
         return total_dur
 
     cmd = [
         "ffmpeg", "-hide_banner", "-i", wav_path,
-        "-af", "silencedetect=noise=-46dB:d=0.45",
+        "-af", "silencedetect=noise=-38dB:d=0.13",
         "-f", "null", "-"
     ]
     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -524,14 +524,31 @@ def trim_trailing_breath(wav_path):
 
     for s_t, e_t in reversed(list(zip(starts, ends))):
         tail_after_pause = total_dur - e_t
-        if (total_dur - s_t) <= 2.2 and 0.15 <= tail_after_pause <= 1.8:
-            cut_at = round(min(e_t - 0.02, s_t + 0.25), 3)
-            if cut_at <= s_t:
-                cut_at = round((s_t + e_t) / 2.0, 3)
-            clean_wav = wav_path + ".notrail.wav"
-            run_ffmpeg(["ffmpeg", "-y", "-i", wav_path, "-t", f"{cut_at:.3f}", "-c", "copy", clean_wav])
-            os.replace(clean_wav, wav_path)
-            return get_media_duration(wav_path)
+        if (total_dur - s_t) <= 2.2 and 0.04 <= tail_after_pause <= 1.8:
+            vol_cmd = [
+                "ffmpeg", "-hide_banner", "-ss", f"{e_t:.3f}", "-i", wav_path,
+                "-af", "volumedetect", "-f", "null", "-"
+            ]
+            vol_res = subprocess.run(vol_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            m_vol = re.search(r"max_volume:\s*([-\d.]+)\s*dB", vol_res.stderr or "")
+            max_vol = float(m_vol.group(1)) if m_vol else -99.0
+
+            # قص فقط إذا كان ما بعد الوقفة مقطعاً صوتياً متسرباً أو شهقة عالية (> -33dB)
+            if max_vol > -33.0:
+                cut_at = round(min(e_t - 0.01, s_t + 0.10), 3)
+                if cut_at <= s_t:
+                    cut_at = round((s_t + e_t) / 2.0, 3)
+                fade_st = max(0.0, cut_at - 0.08)
+                clean_wav = wav_path + ".notrail.wav"
+                run_ffmpeg([
+                    "ffmpeg", "-y", "-i", wav_path,
+                    "-t", f"{cut_at:.3f}",
+                    "-af", f"afade=t=out:st={fade_st:.3f}:d=0.08",
+                    "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+                    clean_wav
+                ])
+                os.replace(clean_wav, wav_path)
+                return get_media_duration(wav_path)
 
     return total_dur
 
