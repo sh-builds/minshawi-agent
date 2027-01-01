@@ -1206,7 +1206,10 @@
     "qatami:24:8",
     "qatami:24:9",
     "qatami:24:10",
-    "minshawi_murattal:2:255"
+    "minshawi_murattal:2:255",
+    "dosari:39:73",
+    "dosari:39:74",
+    "dosari:39:75"
   ],
   "used_video_ids": [
     286272,
@@ -1732,7 +1735,11 @@
     68428,
     225251,
     214943,
-    228165
+    228165,
+    146606,
+    144927,
+    204680,
+    93429
   ],
   "wave": 1,
   "wave_done": []
