@@ -1138,7 +1138,18 @@
     "dosari:69:49",
     "dosari:69:50",
     "dosari:69:51",
-    "dosari:69:52"
+    "dosari:69:52",
+    "husary_mujawwad:93:1",
+    "husary_mujawwad:93:2",
+    "husary_mujawwad:93:3",
+    "husary_mujawwad:93:4",
+    "husary_mujawwad:93:5",
+    "husary_mujawwad:93:6",
+    "husary_mujawwad:93:7",
+    "husary_mujawwad:93:8",
+    "husary_mujawwad:93:9",
+    "husary_mujawwad:93:10",
+    "husary_mujawwad:93:11"
   ],
   "used_video_ids": [
     286272,
@@ -1620,7 +1631,11 @@
     242554,
     236234,
     164955,
-    15130
+    15130,
+    130409,
+    14728,
+    221212,
+    226573
   ],
   "wave": 1,
   "wave_done": []
