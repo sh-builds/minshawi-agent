@@ -1212,7 +1212,9 @@
     "dosari:39:75",
     "husary_murattal:103:1",
     "husary_murattal:103:2",
-    "husary_murattal:103:3"
+    "husary_murattal:103:3",
+    "abdulbasit_mujawwad:67:1",
+    "abdulbasit_mujawwad:67:2"
   ],
   "used_video_ids": [
     286272,
@@ -1744,7 +1746,8 @@
     204680,
     93429,
     153976,
-    16121
+    16121,
+    244557
   ],
   "wave": 1,
   "wave_done": []
