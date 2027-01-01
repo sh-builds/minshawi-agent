@@ -508,14 +508,14 @@ def detect_basmala_split(surah, profile_key, wav_path=None, total_dur=0.0):
 
 
 def trim_trailing_breath(wav_path):
-    """يقص شهيق أخذ النفس أو بداية الآية التالية المتسربة في نهاية آخر آية دون المساس بنهاية التلاوة."""
+    """يقص فقط بداية الآية التالية المتسربة بعد صمت حقيقي دون المساس بآخر حرف من التلاوة."""
     total_dur = get_media_duration(wav_path)
     if total_dur <= 3.0:
         return total_dur
 
     cmd = [
         "ffmpeg", "-hide_banner", "-i", wav_path,
-        "-af", "silencedetect=noise=-33dB:d=0.12",
+        "-af", "silencedetect=noise=-46dB:d=0.45",
         "-f", "null", "-"
     ]
     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -524,8 +524,8 @@ def trim_trailing_breath(wav_path):
 
     for s_t, e_t in reversed(list(zip(starts, ends))):
         tail_after_pause = total_dur - e_t
-        if (total_dur - s_t) <= 2.2 and 0.05 <= tail_after_pause <= 1.8:
-            cut_at = round(min(e_t - 0.02, s_t + 0.14), 3)
+        if (total_dur - s_t) <= 2.2 and 0.15 <= tail_after_pause <= 1.8:
+            cut_at = round(min(e_t - 0.02, s_t + 0.25), 3)
             if cut_at <= s_t:
                 cut_at = round((s_t + e_t) / 2.0, 3)
             clean_wav = wav_path + ".notrail.wav"
@@ -672,13 +672,13 @@ def validate_rendered_video(file_path, expected_duration):
 
 
 def prepare_clean_ayah_wav(mp3_path, wav_path):
-    """يزيل الصمت الرقمي الميت (< -48dB) ويغيّر البصمة الصوتية بنسبة 2.8% غير ملحوظة لتجنب الكتم التلقائي."""
+    """يزيل الصمت الرقمي الميت فقط ويحافظ على همس الحروف الأخيرة مع تغيير البصمة الصوتية بنسبة 2.8%."""
     raw_dur = get_media_duration(mp3_path)
     speed_factor = 1.028
     trim_filter = (
         "silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:detection=peak,"
         "areverse,"
-        "silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:detection=peak,"
+        "silenceremove=start_periods=1:start_duration=0:start_threshold=-58dB:detection=peak,"
         "areverse,"
         f"aresample=44100,asetrate=44100*{speed_factor},aresample=44100"
     )
@@ -1695,4 +1695,4 @@ def run_daily_batch():
 
 
 if __name__ == "__main__":
-    run_daily_batch() 
+    run_daily_batch()
