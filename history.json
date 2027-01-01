@@ -1149,7 +1149,11 @@
     "husary_mujawwad:93:8",
     "husary_mujawwad:93:9",
     "husary_mujawwad:93:10",
-    "husary_mujawwad:93:11"
+    "husary_mujawwad:93:11",
+    "abdulbasit_mujawwad:55:26",
+    "abdulbasit_mujawwad:55:27",
+    "abdulbasit_mujawwad:55:28",
+    "abdulbasit_mujawwad:55:29"
   ],
   "used_video_ids": [
     286272,
@@ -1635,7 +1639,10 @@
     130409,
     14728,
     221212,
-    226573
+    226573,
+    2166,
+    232185,
+    192649
   ],
   "wave": 1,
   "wave_done": []
