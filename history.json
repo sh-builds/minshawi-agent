@@ -1231,7 +1231,13 @@
     "husary_murattal:70:12",
     "husary_murattal:70:13",
     "husary_murattal:70:14",
-    "husary_murattal:70:15"
+    "husary_murattal:70:15",
+    "abdulbasit_murattal:87:14",
+    "abdulbasit_murattal:87:15",
+    "abdulbasit_murattal:87:16",
+    "abdulbasit_murattal:87:17",
+    "abdulbasit_murattal:87:18",
+    "abdulbasit_murattal:87:19"
   ],
   "used_video_ids": [
     286272,
@@ -1774,7 +1780,8 @@
     230545,
     388849,
     212579,
-    214453
+    214453,
+    346138
   ],
   "wave": 1,
   "wave_done": []
